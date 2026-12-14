@@ -110,8 +110,8 @@ jobs:
         run: |
           echo "release=$(readlink -e "$APP/current" || echo none)" >> "$GITHUB_OUTPUT"
 
-      # The one check that catches a code/database mismatch before it reaches a reader. Add a
-      # column here when a query starts depending on it.
+      # The one check that catches a code/database mismatch before it reaches a reader. The list of
+      # required columns lives in scripts/check-db-schema.js.
       # Through the duckdb npm package, which pnpm install has already put in place. The CLI is not
       # on this host, and provisioning one more thing to keep current is a worse trade than reusing
       # a dependency the app already ships.
@@ -132,7 +132,10 @@ jobs:
           SHA=$(git rev-parse --short HEAD)
           RELEASE="$APP/releases/$SHA"
           STAGING="$APP/releases/.staging-$SHA-$GITHUB_RUN_ID"
-          rm -rf "$STAGING"
+          # Staging directories left by runs that failed before the rename. `ls` in the prune step
+          # does not list dot-directories, so nothing else would ever remove them. The concurrency
+          # group above means no other run of this workflow can own one.
+          rm -rf "$APP"/releases/.staging-*
           mkdir -p "$STAGING"
           cp -R build/. "$STAGING/"
           cp package.json pnpm-lock.yaml "$STAGING/"

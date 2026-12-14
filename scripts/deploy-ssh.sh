@@ -141,3 +141,8 @@ fi
 say "Live: $SHA"
 as_owner "ls -1t $APP/releases | tail -n +6 | grep -v \"^$SHA\$\" | sed \"s|^|$APP/releases/|\" | xargs -r rm -rf || true"
 echo "Older releases pruned to the most recent five."
+
+# Each upload is a full copy of the database. Keep the live one and the one it replaced, which is
+# the rollback target of the next deploy until that deploy has itself gone live.
+as_owner "ls -1t $APP/shared/wcfp-*.duckdb | grep -vxF -e $DB_REMOTE -e $PREV_DB | tail -n +2 | xargs -r rm -f || true"
+echo "Older databases pruned: the live one, the previous one and the most recent other are kept."

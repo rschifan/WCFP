@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { base, resolve } from '$app/paths';
@@ -8,7 +9,7 @@
 	import Footer from '$lib/components/layout/Footer.svelte';
 	import { ChoroplethMap, MapModeBar, RegionSearchBox, type MapMode } from '$lib/components/map';
 	import { regionGeometryStore, type RegionFeatureCollection } from '$lib/stores/region-geometry';
-	import { setOccurrenceFacets } from '$lib/stores/occurrence-filter';
+	import { resetOccurrenceFilter, setOccurrenceFacets } from '$lib/stores/occurrence-filter';
 
 	interface Props {
 		data: { regionsGeoJSON: RegionFeatureCollection };
@@ -38,19 +39,24 @@
 	// filters in the panel narrow that region's list. Keeping them separate means neither
 	// control silently reaches into the other's territory.
 	let mapMode = $state<MapMode>('all');
+	/**
+	 * The mode the map is painted in. It trails `mapMode` while a status is loading, so the legend
+	 * never names a status over counts that belong to the previous one.
+	 */
+	let paintedMode = $state<MapMode>('all');
 	let statusCounts = $state<Map<string, number>>(new Map());
 	let loadingCounts = $state(false);
 
 	const legendSubtitle = $derived(
-		mapMode === 'pct'
+		paintedMode === 'pct'
 			? '% of accepted flora'
-			: mapMode === 'all'
+			: paintedMode === 'all'
 				? 'Food plant taxa'
-				: `Food plant taxa — ${mapMode}`
+				: `Food plant taxa — ${paintedMode}`
 	);
 
 	const formatValue = $derived(
-		mapMode === 'pct'
+		paintedMode === 'pct'
 			? (v: number) => `${v.toFixed(1)}%`
 			: // counts are integers — the midpoint of an odd span is not
 				(v: number) => Math.round(v).toLocaleString('en-US')
@@ -61,8 +67,8 @@
 	 * default costs no request; a status is a small overlay fetched on demand, and the flora
 	 * share is read straight off the features.
 	 */
-	const distributionData = $derived.by<Map<string, number>>(() => {
-		if (mapMode === 'pct') {
+	const distributionData = $derived.by<Map<string, number> | null>(() => {
+		if (paintedMode === 'pct') {
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this derivation
 			const out = new Map<string, number>();
 			for (const feature of geoJSON?.features ?? []) {
@@ -72,14 +78,14 @@
 			}
 			return out;
 		}
-		return mapMode === 'all' ? new Map() : statusCounts;
+		return paintedMode === 'all' ? null : statusCounts;
 	});
 
 	// Per-region counts for the selected status.
 	$effect(() => {
 		const mode = mapMode;
 		if (mode === 'all' || mode === 'pct') {
-			statusCounts = new Map();
+			paintedMode = mode;
 			loadingCounts = false;
 			return;
 		}
@@ -93,6 +99,7 @@
 			})
 			.then((payload: { data: { code: string; count: number }[] }) => {
 				statusCounts = new Map(payload.data.map((row) => [row.code, row.count]));
+				paintedMode = mode;
 			})
 			.catch((err) => {
 				if (err?.name === 'AbortError') return;
@@ -101,7 +108,8 @@
 				mapMode = 'all';
 			})
 			.finally(() => {
-				loadingCounts = false;
+				// A superseded request must not clear the flag its successor has just set.
+				if (!controller.signal.aborted) loadingCounts = false;
 			});
 
 		return () => controller.abort();
@@ -110,8 +118,10 @@
 	// Facet counts for the panel's list filter, scoped to the selected region.
 	$effect(() => {
 		const region = selectedRegion;
+		// The status and its counts belong to one region. Carried to the next, a status that region
+		// has no records for would empty the list and hide the control that could undo it.
+		resetOccurrenceFilter();
 		if (!region) {
-			setOccurrenceFacets([]);
 			return;
 		}
 
@@ -127,6 +137,10 @@
 
 		return () => controller.abort();
 	});
+
+	// Leaving the map: the global taxonomy page shares the filter bar and must not inherit a
+	// region's status or counts.
+	onDestroy(resetOccurrenceFilter);
 </script>
 
 <div class="flex h-screen w-screen flex-col overflow-hidden">
@@ -158,12 +172,12 @@
 						{selectedRegion}
 						{previewRegion}
 						onRegionClick={handleSelectRegion}
-						legendTitle={mapMode === 'pct' ? 'Share' : 'Count'}
+						legendTitle={paintedMode === 'pct' ? 'Share' : 'Count'}
 						{legendSubtitle}
 						{formatValue}
-						valueLabel={mapMode === 'pct' ? 'Share of flora' : 'Taxa'}
-						zeroIsData={mapMode === 'pct'}
-						classification={mapMode === 'pct' ? 'quantile' : 'continuous'}
+						valueLabel={paintedMode === 'pct' ? 'Share of flora' : 'Taxa'}
+						zeroIsData={paintedMode === 'pct'}
+						classification={paintedMode === 'pct' ? 'quantile' : 'continuous'}
 						legendPosition="bottom-left"
 					/>
 				{/if}

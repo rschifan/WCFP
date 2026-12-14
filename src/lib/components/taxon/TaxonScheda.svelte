@@ -39,6 +39,8 @@
 		taxon: TaxonomyNodeNormalized;
 		/** The full record. Present for species, null while it loads and for higher taxa. */
 		species?: Species | null;
+		/** Why the record could not be loaded; the overview then offers a retry, not a spinner. */
+		speciesError?: string | null;
 		distribution: DistributionState;
 		/** The shared region geometry, whose features may carry a null geometry. */
 		geoJSON?: RegionFeatureCollection | null;
@@ -53,6 +55,7 @@
 	let {
 		taxon,
 		species = null,
+		speciesError = null,
 		distribution,
 		geoJSON = null,
 		view,
@@ -271,7 +274,15 @@
 {/snippet}
 
 {#snippet overviewPane()}
-	{#if !species}
+	{#if !species && speciesError}
+		<div class="flex h-full min-h-[20dvh] flex-col items-center justify-center gap-3 text-center">
+			<p class="font-medium">Unable to load the record</p>
+			<p class="text-sm text-surface-600-400">{speciesError}</p>
+			{#if onRetryDistribution}
+				<button type="button" class="btn preset-tonal" onclick={onRetryDistribution}>Retry</button>
+			{/if}
+		</div>
+	{:else if !species}
 		<div class="flex h-full min-h-[20dvh] items-center justify-center">
 			<div
 				class="size-8 animate-spin rounded-full border-2 border-surface-200-800 border-t-surface-600-400"

@@ -31,6 +31,11 @@ export function setOccurrenceStatus(status: OccurrenceStatusFilter | null): void
 	store.update((state) => ({ ...state, status }));
 }
 
+/** Back to no status and no counts: the region changed, or the map was left. */
+export function resetOccurrenceFilter(): void {
+	store.set(EMPTY_STATE);
+}
+
 /** Replace the counts, e.g. after the selected region changed. */
 export function setOccurrenceFacets(facets: OccurrenceFacet[]): void {
 	store.update((state) => ({ ...state, facets }));

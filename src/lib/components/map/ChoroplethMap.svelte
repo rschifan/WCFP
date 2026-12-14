@@ -54,8 +54,12 @@
 
 	interface Props {
 		geoJSON: FeatureCollection;
-		/** Replace the Map reference (don't mutate in-place) to trigger reactivity. */
-		distributionData: Map<string, number>;
+		/**
+		 * The value per region code, or null to paint the counts embedded in the features. An
+		 * empty map is data too — every region then reads as having none.
+		 * Replace the Map reference (don't mutate in-place) to trigger reactivity.
+		 */
+		distributionData: Map<string, number> | null;
 		selectedRegion?: string | null;
 		/** External hover preview — renders a hover border without pointer interaction. */
 		previewRegion?: string | null;
@@ -167,7 +171,7 @@
 
 		if (!geoJSON) return EMPTY;
 
-		const hasDistribution = distributionData.size > 0;
+		const overlay = distributionData;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this derivation
 		const knownCodes = new Set<string>();
 		const counts: number[] = [];
@@ -180,8 +184,8 @@
 			if (regionCode) knownCodes.add(regionCode);
 
 			let rawCount: number | undefined;
-			if (hasDistribution) {
-				rawCount = regionCode ? distributionData.get(regionCode) : undefined;
+			if (overlay) {
+				rawCount = regionCode ? overlay.get(regionCode) : undefined;
 			} else {
 				const preCount = p.unique_count;
 				const usable = typeof preCount === 'number' && (zeroIsData ? preCount >= 0 : preCount > 0);
@@ -201,9 +205,7 @@
 			};
 		});
 
-		const missingCodes = hasDistribution
-			? [...distributionData.keys()].filter((c) => !knownCodes.has(c))
-			: [];
+		const missingCodes = overlay ? [...overlay.keys()].filter((c) => !knownCodes.has(c)) : [];
 
 		const range = computeRange(counts, zeroIsData);
 		const values = counts.slice();

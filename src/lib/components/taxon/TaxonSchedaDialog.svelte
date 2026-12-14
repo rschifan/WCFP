@@ -38,6 +38,7 @@
 
 	let view = $state<SchedaView>('overview');
 	let species = $state<Species | null>(null);
+	let speciesError = $state<string | null>(null);
 	let distribution = $state<DistributionState>({ status: 'idle' });
 
 	let distributionController: AbortController | null = null;
@@ -90,6 +91,7 @@
 		distributionController = controller;
 
 		species = null;
+		speciesError = null;
 		distribution = node.hasDistribution ? { status: 'loading' } : { status: 'no-data' };
 
 		if (node.rank === 'species' && typeof node.wcfpId === 'number') {
@@ -99,6 +101,9 @@
 				})
 				.catch((error) => {
 					console.error('[TaxonSchedaDialog] Could not load the species record:', error);
+					if (id === loadId) {
+						speciesError = error instanceof Error ? error.message : String(error);
+					}
 				});
 		}
 
@@ -225,6 +230,7 @@
 					<TaxonScheda
 						{taxon}
 						{species}
+						{speciesError}
 						{distribution}
 						{view}
 						{titleId}

@@ -55,6 +55,7 @@
 	const activeLoadingNodeIdsStore = fromStore(controller.activeLoadingNodeIds);
 	const hasNoResultsStore = fromStore(controller.hasNoResults);
 	const truncatedTotalStore = fromStore(controller.truncatedTotal);
+	const childrenErrorStore = fromStore(controller.childrenError);
 	const summaryStore = fromStore(controller.summary);
 
 	const bootstrapState = $derived(bootstrapStateStore.current);
@@ -69,6 +70,7 @@
 	const activeLoadingNodeIds = $derived(activeLoadingNodeIdsStore.current);
 	const hasNoResults = $derived(hasNoResultsStore.current);
 	const truncatedTotal = $derived(truncatedTotalStore.current);
+	const childrenError = $derived(childrenErrorStore.current);
 	const summary = $derived(summaryStore.current);
 
 	$effect(() => {
@@ -156,6 +158,11 @@
 				>
 					Showing only part of {formatCount(truncatedTotal)} matching taxa. Refine the search or filters
 					to see the rest.
+				</p>
+			{/if}
+			{#if childrenError}
+				<p class="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-900" role="alert">
+					{childrenError}
 				</p>
 			{/if}
 			<div class="min-h-0 flex-1 overflow-hidden">

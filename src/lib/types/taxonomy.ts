@@ -118,16 +118,13 @@ export interface TaxonomyFilters {
 	geographicOnly: boolean;
 	lifeforms: Set<string>;
 	uses: Set<SpeciesUseKey>;
-	/** Region-scoped only: restrict to taxa with this occurrence status. */
-	occurrenceStatus: OccurrenceStatusFilter | null;
 }
 
 export function createEmptyTaxonomyFilters(): TaxonomyFilters {
 	return {
 		geographicOnly: false,
 		lifeforms: new Set(),
-		uses: new Set(),
-		occurrenceStatus: null
+		uses: new Set()
 	};
 }
 

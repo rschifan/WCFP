@@ -51,6 +51,8 @@ export interface TaxonomyBrowserControllerState {
 	hasNoResults: Readable<boolean>;
 	/** Total matches when the server returned only part of them; null otherwise. */
 	truncatedTotal: Readable<number | null>;
+	/** Why the last expand failed, until an expand succeeds. */
+	childrenError: Readable<string | null>;
 	activeExpandedIds: Readable<Set<string>>;
 	activeLoadingNodeIds: Readable<Set<string>>;
 	summary: Readable<TaxonomyBrowserSummary>;
@@ -72,8 +74,7 @@ export function hasTaxonomyBrowserQuery(query: TaxonomyBrowserQuery): boolean {
 		query.q.trim().length > 0 ||
 		query.filters.geographicOnly ||
 		query.filters.lifeforms.size > 0 ||
-		query.filters.uses.size > 0 ||
-		query.filters.occurrenceStatus !== null
+		query.filters.uses.size > 0
 	);
 }
 
@@ -97,10 +98,6 @@ export function serializeTaxonomyBrowserQuery(query: TaxonomyBrowserQuery): stri
 
 	for (const useKey of uses) {
 		params.append('use', useKey);
-	}
-
-	if (query.filters.occurrenceStatus) {
-		params.set('status', query.filters.occurrenceStatus);
 	}
 
 	return params.toString();

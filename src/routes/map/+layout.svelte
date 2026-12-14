@@ -8,7 +8,11 @@
 	import TopBar from '$lib/components/layout/TopBar.svelte';
 	import Footer from '$lib/components/layout/Footer.svelte';
 	import { ChoroplethMap, MapModeBar, RegionSearchBox, type MapMode } from '$lib/components/map';
-	import { regionGeometryStore, type RegionFeatureCollection } from '$lib/stores/region-geometry';
+	import {
+		regionCodeOf,
+		regionGeometryStore,
+		type RegionFeatureCollection
+	} from '$lib/stores/region-geometry';
 	import { resetOccurrenceFilter, setOccurrenceFacets } from '$lib/stores/occurrence-filter';
 
 	interface Props {
@@ -72,9 +76,9 @@
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this derivation
 			const out = new Map<string, number>();
 			for (const feature of geoJSON?.features ?? []) {
-				const code = feature.properties?.LEVEL3_COD ?? feature.properties?.code;
+				const code = regionCodeOf(feature.properties);
 				const pct = feature.properties?.pct_of_flora;
-				if (typeof code === 'string' && typeof pct === 'number') out.set(code, pct);
+				if (code && typeof pct === 'number') out.set(code, pct);
 			}
 			return out;
 		}

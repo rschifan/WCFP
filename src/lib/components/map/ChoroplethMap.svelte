@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { regionCodeOf, regionNameOf } from '$lib/stores/region-geometry';
 	import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson';
 	import { geoPath } from 'd3-geo';
 	import { fitWorld } from '$lib/map/projection';
@@ -101,18 +102,6 @@
 		return (raw && typeof raw === 'object' ? raw : {}) as MapFeatureProperties;
 	}
 
-	function getRegionName(raw?: GeoJsonProperties | null): string {
-		const p = toProps(raw);
-		if (typeof p.LEVEL3_NAM === 'string' && p.LEVEL3_NAM) return p.LEVEL3_NAM;
-		if (typeof p.area === 'string' && p.area) return p.area;
-		return 'Unknown';
-	}
-
-	function getRegionCode(raw?: GeoJsonProperties | null): string | null {
-		const p = toProps(raw);
-		return typeof p.LEVEL3_COD === 'string' && p.LEVEL3_COD ? p.LEVEL3_COD : null;
-	}
-
 	// ---------------------------------------------------------------------------
 	// Props
 	// ---------------------------------------------------------------------------
@@ -178,8 +167,8 @@
 
 		const features = geoJSON.features.map((feature) => {
 			const p = toProps(feature.properties);
-			const regionName = getRegionName(p);
-			const regionCode = getRegionCode(p);
+			const regionName = regionNameOf(p);
+			const regionCode = regionCodeOf(p);
 
 			if (regionCode) knownCodes.add(regionCode);
 
@@ -258,8 +247,8 @@
 
 		const features: ProjectedFeature[] = fc.features.map((f: Feature) => {
 			const props = f.properties ?? {};
-			const code = getRegionCode(props);
-			const name = getRegionName(props);
+			const code = regionCodeOf(props);
+			const name = regionNameOf(props);
 			const rawCount = props.unique_count;
 			const count = typeof rawCount === 'number' ? rawCount : null;
 			const hasData = Boolean(props.has_data);

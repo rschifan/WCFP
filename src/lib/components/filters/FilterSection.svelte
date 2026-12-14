@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { FilterSectionModel } from '$lib/types/filters';
-	import ToggleChipSection from './ToggleChipSection.svelte';
-	import MultiChipSection from './MultiChipSection.svelte';
+	import ChipSection from './ChipSection.svelte';
 	import MultiSelectSection from './MultiSelectSection.svelte';
 
 	interface Props {
@@ -11,10 +10,8 @@
 	let { section }: Props = $props();
 </script>
 
-{#if section.kind === 'toggle-chip'}
-	<ToggleChipSection {section} />
-{:else if section.kind === 'multi-chip'}
-	<MultiChipSection {section} />
-{:else}
+{#if section.kind === 'multi-select'}
 	<MultiSelectSection {section} />
+{:else}
+	<ChipSection {section} />
 {/if}

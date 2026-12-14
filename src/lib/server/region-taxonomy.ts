@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { buildExpandedIds, finalizeProjectedNodes } from './taxonomy-projection.js';
 import { borrowConnection, releaseConnection, resetDatabase } from './database.js';
 import {
 	getRegionStats,
@@ -217,41 +218,6 @@ function createSpeciesNode(row: SpeciesRow): TaxonomyNodeNormalized {
 				}
 			: {})
 	};
-}
-
-function finalizeProjectedNodes(
-	nodes: readonly TaxonomyNodeNormalized[],
-	options: { forceLoaded?: boolean } = {}
-): TaxonomyNodeNormalized[] {
-	const includedIds = new Set(nodes.map((node) => node.id));
-	const parentsWithIncludedChildren = new Set<string>();
-
-	for (const node of nodes) {
-		if (node.parentId && includedIds.has(node.parentId)) {
-			parentsWithIncludedChildren.add(node.parentId);
-		}
-	}
-
-	return nodes.map((node) => ({
-		...node,
-		childrenLoaded:
-			options.forceLoaded === true
-				? true
-				: node.childCount === 0 || parentsWithIncludedChildren.has(node.id)
-	}));
-}
-
-function buildExpandedIds(nodes: readonly TaxonomyNodeNormalized[], startFromId: string): string[] {
-	const includedIds = new Set(nodes.map((node) => node.id));
-	const expanded = new Set<string>();
-
-	for (const node of nodes) {
-		if (node.parentId && includedIds.has(node.parentId)) {
-			expanded.add(node.parentId);
-		}
-	}
-
-	return [...expanded].filter((id) => id !== ROOT_ID || startFromId === ROOT_ID);
 }
 
 function parseParentId(
@@ -618,7 +584,7 @@ export async function queryRegionTaxonomy(
 			return {
 				rootId: ROOT_ID,
 				startFromId: meta.startFromId,
-				expandedIds: buildExpandedIds(nodes, meta.startFromId),
+				expandedIds: buildExpandedIds(nodes, meta.startFromId, ROOT_ID),
 				nodes,
 				truncated: matches.some((match) => match.total > match.rows.length),
 				totalMatches: matches.reduce((sum, match) => sum + match.total, 0)

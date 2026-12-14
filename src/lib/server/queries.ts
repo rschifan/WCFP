@@ -63,6 +63,33 @@ function likePattern(text: string): string {
 		.replace(/[\\%_]/g, '\\$&')}%`;
 }
 
+/** The species columns every region listing returns; `s`, `d` and `n` are the aliases used there. */
+const REGION_SPECIES_COLUMNS = `s.wcfp_id, s.taxon_name, s.authors, s.family, s.genus,
+				s.lifeform, s.cwr, s.use_human_food,
+				s.use_animal_food, s.use_environmental, s.use_fuels, s.use_gene_sources,
+				s.use_invertebrate_food, s.use_materials, s.use_medicines,
+				s.use_poisons, s.use_social_uses, s.source_link, s.references_all, s.uses_total,
+				d.occurrence_status, n.distribution_area_count`;
+
+/** Life form and use filters on species `s`, shared by the region and the global search. */
+function pushTraitConditions(
+	conditions: string[],
+	queryParams: unknown[],
+	traits: { lifeforms?: readonly string[]; uses?: readonly string[] }
+): void {
+	if (traits.lifeforms?.length) {
+		conditions.push(`s.lifeform IN (${traits.lifeforms.map(() => '?').join(', ')})`);
+		queryParams.push(...traits.lifeforms);
+	}
+
+	for (const useKey of traits.uses ?? []) {
+		// hasOwn: the key comes from the URL, and "constructor" is not a use.
+		if (Object.hasOwn(USE_COLS, useKey)) {
+			conditions.push(`s.${USE_COLS[useKey as keyof typeof USE_COLS]} = TRUE`);
+		}
+	}
+}
+
 function splitTotal<T>(rows: (T & { total_matches?: number })[]): Matched<T> {
 	return { rows, total: rows[0]?.total_matches ?? 0 };
 }
@@ -605,12 +632,7 @@ export async function getRegionTaxonomySpeciesRows(
 ): Promise<SpeciesRow[]> {
 	return query<SpeciesRow>(
 		conn,
-		`SELECT s.wcfp_id, s.taxon_name, s.authors, s.family, s.genus,
-				s.lifeform, s.cwr, s.use_human_food,
-				s.use_animal_food, s.use_environmental, s.use_fuels, s.use_gene_sources,
-				s.use_invertebrate_food, s.use_materials, s.use_medicines,
-				s.use_poisons, s.use_social_uses, s.source_link, s.references_all, s.uses_total,
-				d.occurrence_status, n.distribution_area_count
+		`SELECT ${REGION_SPECIES_COLUMNS}
 		 FROM distribution d
 		 JOIN species s USING (wcfp_id)
 		 LEFT JOIN taxonomy_nodes n ON n.wcfp_id = s.wcfp_id AND n.rank = 'species'
@@ -681,18 +703,7 @@ export async function queryRegionTaxonomyMatchedSpecies(
 	}
 	const searchQuery = params.q?.trim() ?? '';
 
-	if (params.lifeforms?.length) {
-		const placeholders = params.lifeforms.map(() => '?').join(', ');
-		conditions.push(`s.lifeform IN (${placeholders})`);
-		queryParams.push(...params.lifeforms);
-	}
-
-	for (const useKey of params.uses ?? []) {
-		const column = Object.hasOwn(USE_COLS, useKey) ? USE_COLS[useKey] : undefined;
-		if (column) {
-			conditions.push(`s.${column} = TRUE`);
-		}
-	}
+	pushTraitConditions(conditions, queryParams, params);
 
 	if (searchQuery) {
 		const substring = likePattern(searchQuery);
@@ -717,12 +728,7 @@ export async function queryRegionTaxonomyMatchedSpecies(
 	return splitTotal(
 		await query<SpeciesRow>(
 			conn,
-			`SELECT s.wcfp_id, s.taxon_name, s.authors, s.family, s.genus,
-				s.lifeform, s.cwr, s.use_human_food,
-				s.use_animal_food, s.use_environmental, s.use_fuels, s.use_gene_sources,
-				s.use_invertebrate_food, s.use_materials, s.use_medicines,
-				s.use_poisons, s.use_social_uses, s.source_link, s.references_all, s.uses_total,
-				d.occurrence_status, n.distribution_area_count,
+			`SELECT ${REGION_SPECIES_COLUMNS},
 				COUNT(*) OVER () AS total_matches
 		 FROM distribution d
 		 JOIN species s USING (wcfp_id)
@@ -981,18 +987,7 @@ export async function queryTaxonomyRows(
 			speciesConditions.push(`n.has_distribution = TRUE`);
 		}
 
-		if (params.lifeforms?.length) {
-			const placeholders = params.lifeforms.map(() => '?').join(', ');
-			speciesConditions.push(`s.lifeform IN (${placeholders})`);
-			speciesParams.push(...params.lifeforms);
-		}
-
-		for (const useKey of params.uses ?? []) {
-			const column = Object.hasOwn(USE_COLS, useKey) ? USE_COLS[useKey] : undefined;
-			if (column) {
-				speciesConditions.push(`s.${column} = TRUE`);
-			}
-		}
+		pushTraitConditions(speciesConditions, speciesParams, params);
 
 		queryParams.push(...speciesParams);
 		ctes.push(`

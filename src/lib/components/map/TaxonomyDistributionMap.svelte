@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { regionCodeOf, regionNameOf } from '$lib/stores/region-geometry';
 	import type { FeatureCollection, GeoJsonProperties } from 'geojson';
 	import { geoPath } from 'd3-geo';
 	import { fitFocus } from '$lib/map/projection';
@@ -74,32 +75,6 @@
 		return (raw && typeof raw === 'object' ? raw : {}) as MapFeatureProperties;
 	}
 
-	function getRegionCode(raw?: GeoJsonProperties | null): string | null {
-		const props = toProps(raw);
-		if (typeof props.LEVEL3_COD === 'string' && props.LEVEL3_COD) {
-			return props.LEVEL3_COD;
-		}
-
-		if (typeof props.code === 'string' && props.code) {
-			return props.code;
-		}
-
-		return null;
-	}
-
-	function getRegionName(raw?: GeoJsonProperties | null): string {
-		const props = toProps(raw);
-		if (typeof props.LEVEL3_NAM === 'string' && props.LEVEL3_NAM) {
-			return props.LEVEL3_NAM;
-		}
-
-		if (typeof props.area === 'string' && props.area) {
-			return props.area;
-		}
-
-		return 'Unknown';
-	}
-
 	function fillColor(feature: ProjectedFeature, range: ValueRange): string {
 		if (isCategorical) {
 			return occurrenceFillColor(feature.status, palette.occurrence, palette.noData);
@@ -113,7 +88,7 @@
 
 		const baseFeatures = geoJSON.features.map((feature, index) => {
 			const props = toProps(feature.properties);
-			const code = getRegionCode(props);
+			const code = regionCodeOf(props);
 			const count = code ? (distributionData.get(code) ?? null) : null;
 			const status = code ? (occurrenceData?.get(code) ?? null) : null;
 			// Whichever map is being drawn decides what "has data" means. In categorical mode the
@@ -129,7 +104,7 @@
 
 			return {
 				id: code ?? `feature-${index}`,
-				name: getRegionName(props),
+				name: regionNameOf(props),
 				count,
 				status,
 				hasData,

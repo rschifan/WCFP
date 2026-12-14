@@ -25,7 +25,11 @@ import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync, renameSync, rmSync, statSync } from 'fs';
-import { buildSpeciesRecordFromRow, readWcfpRows } from './lib/wcfp-workbook.js';
+import {
+	buildSpeciesRecordFromRow,
+	readWcfpRows,
+	SPECIES_USE_KEYS as TAXONOMY_USE_KEYS
+} from './lib/wcfp-workbook.js';
 
 const require = createRequire(import.meta.url);
 const duckdb = require('duckdb');
@@ -42,19 +46,6 @@ const OUTPUT_DB = path.join(ROOT, 'data/wcfp.duckdb');
 // Built beside the live file and renamed over it on success, so a failed build leaves the
 // database that was there instead of a half-written one at the path the server reads.
 const BUILD_DB = `${OUTPUT_DB}.tmp`;
-const TAXONOMY_USE_KEYS = [
-	'humanFood',
-	'animalFood',
-	'medicines',
-	'materials',
-	'fuels',
-	'geneSources',
-	'poisons',
-	'invertebrateFood',
-	'environmentalUses',
-	'socialUses'
-];
-
 // ──────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ──────────────────────────────────────────────────────────────────────────────

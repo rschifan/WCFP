@@ -54,7 +54,19 @@ env:
 jobs:
   deploy:
     # A manual dispatch is an explicit override; otherwise only a green CI run deploys.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    #
+    # The run must also come from a push to main of this repository. The `branches` filter above
+    # matches the head branch NAME, so without these checks a pull request from a fork branch
+    # called `main` would have its code installed and built on this production runner.
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' || (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
+      }}
     runs-on: [self-hosted, wcfp]
     timeout-minutes: 20
 

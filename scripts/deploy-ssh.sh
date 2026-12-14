@@ -50,26 +50,33 @@ say "Deploying $SHA to $HOST"
 git diff --quiet || { echo "Working tree is dirty. Commit or stash first."; exit 1; }
 
 say "Recording what is live now, for rollback"
-PREV_EXEC=$(remote "systemctl cat $SERVICE | sed -n 's/^ExecStart=//p'")
+# Empty on the very first deploy, before this script has created the symlink.
+PREV_RELEASE=$(remote "readlink -e $APP/current || true")
 PREV_DB=$(remote "readlink -e $APP/shared/wcfp.duckdb")
-echo "   release: $PREV_EXEC"
+echo "   release: ${PREV_RELEASE:-none (first deploy)}"
 echo "   database: $PREV_DB"
 
 say "Building"
 rm -rf build
 pnpm build
 
+# Uploaded and installed in a staging directory, then renamed into place. When this commit is
+# already live — the same code with a new database — $RELEASE is the directory the running service
+# executes from, and writing into it would change the site before any check has passed.
+STAGING="$APP/releases/.staging-$SHA"
 say "Uploading the release"
-as_owner "mkdir -p $RELEASE"
-rsync -az --delete --exclude node_modules "${RSYNC_AS_OWNER[@]}" -e 'ssh -o BatchMode=yes' build/ "$HOST:$RELEASE/"
-rsync -az "${RSYNC_AS_OWNER[@]}" -e 'ssh -o BatchMode=yes' package.json pnpm-lock.yaml "$HOST:$RELEASE/"
+as_owner "rm -rf $STAGING && mkdir -p $STAGING"
+rsync -az --delete "${RSYNC_AS_OWNER[@]}" -e 'ssh -o BatchMode=yes' build/ "$HOST:$STAGING/"
+rsync -az "${RSYNC_AS_OWNER[@]}" -e 'ssh -o BatchMode=yes' package.json pnpm-lock.yaml scripts/check-db-schema.js "$HOST:$STAGING/"
 
 # "svelte-kit: not found" here is expected and harmless: the `prepare` script calls svelte-kit,
 # which is a devDependency and so absent from a --prod install. package.json already ends that
 # script in `|| echo ''` for exactly this case.
 say "Installing production dependencies on the host"
-as_owner "cd $RELEASE && pnpm install --prod --frozen-lockfile 2>&1 | tail -5"
-as_owner "test -d $RELEASE/node_modules/duckdb" \
+# pipefail: without it the exit status is tail's, and a failed install reads as success.
+as_owner "set -o pipefail; cd $STAGING && pnpm install --prod --frozen-lockfile 2>&1 | tail -5" \
+	|| { echo "   Install failed — aborting, nothing swapped."; exit 1; }
+as_owner "test -d $STAGING/node_modules/duckdb" \
 	|| { echo "   duckdb did not install into the release — aborting, nothing swapped."; exit 1; }
 
 # --progress, not --info=progress2: recent macOS ships openrsync, which does not implement the
@@ -85,14 +92,16 @@ echo "   checksum matches"
 # columns an older database will not have; catching that here means the swap never happens, rather
 # than the site serving 500s until someone opens the page.
 #
-# Run from inside the uploaded release, which already has the duckdb npm package from the install
+# Run from inside the staged release, which already has the duckdb npm package from the install
 # above — the host has no duckdb CLI.
 say "Checking the uploaded database against what this release queries"
-rsync -az "${RSYNC_AS_OWNER[@]}" -e 'ssh -o BatchMode=yes' scripts/check-db-schema.js "$HOST:$RELEASE/check-db-schema.js"
-as_owner "cd $RELEASE && node check-db-schema.js $DB_REMOTE" \
+as_owner "cd $STAGING && node check-db-schema.js $DB_REMOTE" \
 	|| { echo "   Aborting — nothing swapped, the site is untouched."; exit 1; }
 
 say "Activating"
+# A re-deploy of the live commit replaces its directory; the service keeps the files it already
+# has open until the restart below.
+as_owner "rm -rf $RELEASE.old && { [ ! -e $RELEASE ] || mv -T $RELEASE $RELEASE.old; } && mv -T $STAGING $RELEASE && rm -rf $RELEASE.old"
 # Both swaps are renames, so the service never observes a half-written target.
 as_owner "ln -sfn $DB_REMOTE $APP/shared/wcfp.duckdb.new && mv -T $APP/shared/wcfp.duckdb.new $APP/shared/wcfp.duckdb"
 as_owner "ln -sfn $RELEASE $APP/current.new && mv -T $APP/current.new $APP/current"
@@ -112,7 +121,18 @@ echo "   $PROBE -> $PROBE_CODE"
 if [ "$CODE" != "200" ] || [ "$PROBE_CODE" != "200" ]; then
 	say "FAILED — rolling back"
 	as_owner "ln -sfn $PREV_DB $APP/shared/wcfp.duckdb.new && mv -T $APP/shared/wcfp.duckdb.new $APP/shared/wcfp.duckdb"
-	remote "sudo rm -f /etc/systemd/system/$SERVICE.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart $SERVICE"
+	if [ -n "$PREV_RELEASE" ] && [ "$PREV_RELEASE" != "$RELEASE" ]; then
+		# The unit runs whatever `current` points at, so pointing it back is the rollback. The
+		# override stays: without it the unit returns to a release path that may be pruned.
+		as_owner "ln -sfn $PREV_RELEASE $APP/current.new && mv -T $APP/current.new $APP/current"
+		remote "sudo systemctl restart $SERVICE"
+	elif [ -z "$PREV_RELEASE" ]; then
+		# First deploy: there was no `current` before, so the unit's own ExecStart is the way back.
+		remote "sudo rm -f /etc/systemd/system/$SERVICE.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart $SERVICE"
+	else
+		echo "   This commit was already the live release, so only the database was rolled back."
+		remote "sudo systemctl restart $SERVICE"
+	fi
 	sleep 4
 	echo "   after rollback: $(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$HEALTH")"
 	exit 1

@@ -20,7 +20,7 @@
 		"lint": "prettier --check . && eslint .",
 		"test:unit": "vitest",
 		"test": "vitest --run",
-		"refresh:data": "pnpm build:db && pnpm build:geo-aliases",
+		"refresh:data": "pnpm build:db && pnpm build:geo-aliases && pnpm verify:data",
 		"build:db": "node scripts/build-duckdb.js",
 		"verify:data": "node scripts/verify-data.js",
 		"build:geo-aliases": "node scripts/build-region-countries.js",

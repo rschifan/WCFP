@@ -22,31 +22,63 @@ import path from 'path';
 const require = createRequire(import.meta.url);
 
 /**
- * Extend these when a query starts depending on a new column. The point of the list is that it is
- * maintained by hand: a column added here is a column someone decided the deployed database must
- * have before the release goes live.
+ * Every table and column the server's SQL names (src/lib/server/queries.ts). Extend it in the same
+ * commit that makes a query depend on something new: a column added here is a column the deployed
+ * database must have before the release goes live.
  */
 const REQUIRED = {
 	species: [
 		'wcfp_id',
 		'taxon_name',
+		'authors',
 		'family',
 		'genus',
+		'kingdom',
+		'phylum',
+		'class',
+		'order',
+		'lifeform',
 		'cwr',
 		'cultivated',
 		'use_human_food',
+		'use_animal_food',
+		'use_environmental',
+		'use_fuels',
+		'use_gene_sources',
+		'use_invertebrate_food',
+		'use_materials',
+		'use_medicines',
+		'use_poisons',
+		'use_social_uses',
 		'source_link',
+		'references_all',
 		'uses_total'
 	],
-	regions: [
-		'code',
-		'area',
-		'iso_alpha3',
-		'unique_count_published',
-		'flora_richness',
-		'pct_of_flora'
+	regions: ['code', 'area', 'flora_richness', 'pct_of_flora', 'geom'],
+	distribution: ['code', 'wcfp_id', 'occurrence_status'],
+	region_stats: ['code', 'total_species', 'family_count'],
+	region_family_taxonomy: ['code', 'family', 'species_count', 'genus_count'],
+	region_genus_taxonomy: ['code', 'family', 'genus', 'species_count'],
+	taxonomy_nodes: [
+		'node_id',
+		'parent_id',
+		'path',
+		'rank',
+		'depth',
+		'name',
+		'name_lower',
+		'sort_key',
+		'count',
+		'child_count',
+		'wcfp_id',
+		'authors',
+		'has_distribution',
+		'distribution_area_count',
+		'has_cwr',
+		'lifeforms_json',
+		'use_mask'
 	],
-	distribution: ['code', 'wcfp_id', 'occurrence_status']
+	taxonomy_closure: ['ancestor_id', 'descendant_id']
 };
 
 const dbPath = path.resolve(process.argv[2] ?? 'data/wcfp.duckdb');

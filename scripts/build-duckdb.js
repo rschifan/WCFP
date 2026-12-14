@@ -24,7 +24,7 @@
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { existsSync, unlinkSync, statSync } from 'fs';
+import { existsSync, renameSync, rmSync, statSync } from 'fs';
 import { buildSpeciesRecordFromRow, readWcfpRows } from './lib/wcfp-workbook.js';
 
 const require = createRequire(import.meta.url);
@@ -39,6 +39,9 @@ const INPUT_CSV = path.join(ROOT, 'data/geo_distr_taxa_ISO_R1.csv');
 const INPUT_COUNTS = path.join(ROOT, 'data/TDWG3_count_wcfp_ISO_R1.csv');
 const INPUT_SHP = path.join(ROOT, 'data/wgsrpd-master/level3/level3.shp');
 const OUTPUT_DB = path.join(ROOT, 'data/wcfp.duckdb');
+// Built beside the live file and renamed over it on success, so a failed build leaves the
+// database that was there instead of a half-written one at the path the server reads.
+const BUILD_DB = `${OUTPUT_DB}.tmp`;
 const TAXONOMY_USE_KEYS = [
 	'humanFood',
 	'animalFood',
@@ -155,13 +158,11 @@ async function main() {
 		if (!existsSync(p)) throw new Error(`Input file not found: ${label} → ${p}`);
 	}
 
-	// Remove existing DB to start fresh
-	if (existsSync(OUTPUT_DB)) {
-		unlinkSync(OUTPUT_DB);
-		console.log('   Removed existing database\n');
-	}
+	// Start fresh: a build left behind by an earlier failure is not a base to build on.
+	rmSync(BUILD_DB, { force: true });
+	rmSync(`${BUILD_DB}.wal`, { force: true });
 
-	const db = new duckdb.Database(OUTPUT_DB);
+	const db = new duckdb.Database(BUILD_DB);
 	const conn = db.connect();
 
 	// ── Load extensions ──────────────────────────────────────────────────────
@@ -797,7 +798,8 @@ async function main() {
 	console.log(`   taxonomy_nodes:  ${Number(summary.taxonomy_node_count).toLocaleString()}`);
 
 	conn.close();
-	db.close();
+	await new Promise((resolve, reject) => db.close((err) => (err ? reject(err) : resolve())));
+	renameSync(BUILD_DB, OUTPUT_DB);
 
 	const dbSize = (statSync(OUTPUT_DB).size / 1024 / 1024).toFixed(1);
 	console.log(`\n🎉 Done! ${OUTPUT_DB} (${dbSize} MB)`);

@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   ci:
-    name: Type Check and Build
+    name: Lint, Type Check, Test, Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -25,7 +25,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 22
 
       - name: Enable Corepack
         run: corepack enable
@@ -56,13 +56,22 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        run: pnpm lint
+
       - name: Run type checking
         run: pnpm check
-        continue-on-error: false
+
+      # The component specs run in a real browser. The specs that read data/wcfp.duckdb skip
+      # themselves here: the database is not in the repository.
+      - name: Install the test browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run tests
+        run: pnpm test
 
       - name: Build project
         run: pnpm build
-        continue-on-error: false
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

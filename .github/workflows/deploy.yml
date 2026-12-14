@@ -23,7 +23,7 @@ name: Deploy
 # code needs a column the live database lacks — the failure mode that would otherwise surface as a
 # 500 on a page nobody checked.
 
-# Gated on CI rather than on the push. CI already runs the type check and the suite on a clean
+# Gated on CI rather than on the push. CI already runs lint, the type check and the suite on a clean
 # runner; repeating them here would spend the production host's CPU re-proving what is known, and
 # would let a deploy start against a commit CI is still evaluating. workflow_run fires only once CI
 # has concluded on main.

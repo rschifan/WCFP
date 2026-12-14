@@ -9,15 +9,6 @@
 	import { ChoroplethMap, MapModeBar, RegionSearchBox, type MapMode } from '$lib/components/map';
 	import { regionGeometryStore, type RegionFeatureCollection } from '$lib/stores/region-geometry';
 	import { setOccurrenceFacets } from '$lib/stores/occurrence-filter';
-	import { createSpeciesProvider, setSpeciesProvider } from '$lib/services/species';
-	import {
-		createSpatialDistributionService,
-		setSpatialDistributionService
-	} from '$lib/services/spatial-distribution';
-
-	// Provide the taxonomy/species services used by SpeciesPanel children.
-	setSpeciesProvider(createSpeciesProvider());
-	setSpatialDistributionService(createSpatialDistributionService());
 
 	interface Props {
 		data: { regionsGeoJSON: RegionFeatureCollection };

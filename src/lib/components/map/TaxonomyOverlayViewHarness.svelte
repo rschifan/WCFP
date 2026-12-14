@@ -3,5 +3,5 @@
 </script>
 
 <div style="height: 900px; width: 1200px;">
-	<TaxonomyOverlayView isMobile={false} />
+	<TaxonomyOverlayView />
 </div>

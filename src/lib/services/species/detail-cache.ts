@@ -1,5 +1,5 @@
 import type { Species } from '$lib/types/species';
-import { config } from '$lib/services/config';
+import { base } from '$app/paths';
 import { profileApiQuery } from '$lib/utils/api-profiler';
 
 const speciesDetailCache = new Map<number, Species>();
@@ -43,7 +43,7 @@ export async function fetchSpeciesDetail(wcfpId: number): Promise<Species> {
 		return pending;
 	}
 
-	const url = `${config.apiUrl}/species/${wcfpId}`;
+	const url = `${base}/api/v1/species/${wcfpId}`;
 	const request = profileApiQuery(url, async () => {
 		const response = await fetch(url);
 

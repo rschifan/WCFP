@@ -10,6 +10,7 @@ import {
 	queryRegionTaxonomyMatchedFamilies,
 	queryRegionTaxonomyMatchedGenera,
 	queryRegionTaxonomyMatchedSpecies,
+	type Matched,
 	type OccurrenceStatus,
 	type RegionTaxonomyFamilyRow,
 	type RegionTaxonomyGenusRow,
@@ -494,6 +495,7 @@ export async function queryRegionTaxonomy(
 			const genusByKey = new Map<string, RegionTaxonomyGenusRow>();
 
 			const nodesById = new Map<string, TaxonomyNodeNormalized>();
+			const matches: Matched<unknown>[] = [];
 
 			function includeNode(node: TaxonomyNodeNormalized) {
 				if (!nodesById.has(node.id)) {
@@ -549,7 +551,8 @@ export async function queryRegionTaxonomy(
 
 			if (hasTraitFilters) {
 				const matchedSpecies = await queryRegionTaxonomyMatchedSpecies(conn, code, params);
-				for (const row of matchedSpecies) {
+				matches.push(matchedSpecies);
+				for (const row of matchedSpecies.rows) {
 					await includeSpeciesRow(row);
 				}
 			} else if (searchQuery) {
@@ -562,12 +565,14 @@ export async function queryRegionTaxonomy(
 					})
 				]);
 
-				for (const row of matchedFamilies) {
+				matches.push(matchedFamilies, matchedGenera, matchedSpecies);
+
+				for (const row of matchedFamilies.rows) {
 					includeNode(rootNode);
 					includeNode(createFamilyNode(row));
 				}
 
-				for (const row of matchedGenera) {
+				for (const row of matchedGenera.rows) {
 					includeNode(rootNode);
 					includeNode(
 						createFamilyNode(
@@ -581,7 +586,7 @@ export async function queryRegionTaxonomy(
 					includeNode(createGenusNode(row));
 				}
 
-				for (const row of matchedSpecies) {
+				for (const row of matchedSpecies.rows) {
 					await includeSpeciesRow(row);
 				}
 			}
@@ -597,7 +602,9 @@ export async function queryRegionTaxonomy(
 				rootId: ROOT_ID,
 				startFromId: meta.startFromId,
 				expandedIds: buildExpandedIds(nodes, meta.startFromId),
-				nodes
+				nodes,
+				truncated: matches.some((match) => match.total > match.rows.length),
+				totalMatches: matches.reduce((sum, match) => sum + match.total, 0)
 			};
 		} finally {
 			releaseConnection(conn);

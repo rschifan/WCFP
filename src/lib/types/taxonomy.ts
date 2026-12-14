@@ -160,4 +160,8 @@ export interface TaxonomyQueryPayload {
 	startFromId: string;
 	expandedIds: string[];
 	nodes: TaxonomyNodeNormalized[];
+	/** True when more taxa matched than the server returns; `nodes` is then only part of them. */
+	truncated: boolean;
+	/** Taxa that matched before the cap. */
+	totalMatches: number;
 }

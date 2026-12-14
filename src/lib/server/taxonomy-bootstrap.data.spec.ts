@@ -180,7 +180,7 @@ describe.runIf(HAS_RUNTIME_DATA)('taxonomy runtime data integration', () => {
 		const conn = await getConnection();
 
 		try {
-			const rows = await queryTaxonomyRows(conn, { uses: ['humanFood'] });
+			const { rows } = await queryTaxonomyRows(conn, { uses: ['humanFood'] });
 			const nodes = rows.map((row) => mapTaxonomyNodeRow(row));
 			const speciesNodes = nodes.filter((node) => node.rank === 'species');
 			const higherRankNodes = nodes.filter((node) => node.rank !== 'species');

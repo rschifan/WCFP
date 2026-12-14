@@ -41,6 +41,29 @@ const USE_COLS: Record<string, string> = {
 	socialUses: 'use_social_uses'
 };
 
+// ── Matching ───────────────────────────────────────────────────────────────────
+
+/** The most matches a taxonomy query returns. Callers report when a result was cut to it. */
+export const MATCH_LIMIT = 500;
+
+/** A capped result and the number of rows that matched before the cap. */
+export interface Matched<T> {
+	rows: T[];
+	total: number;
+}
+
+/** Substring pattern for `LIKE ? ESCAPE '\\'`: the text is matched literally, wildcards included. */
+function likePattern(text: string): string {
+	return `%${text
+		.trim()
+		.toLowerCase()
+		.replace(/[\\%_]/g, '\\$&')}%`;
+}
+
+function splitTotal<T>(rows: (T & { total_matches?: number })[]): Matched<T> {
+	return { rows, total: rows[0]?.total_matches ?? 0 };
+}
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export interface RegionStats {
@@ -584,7 +607,8 @@ export async function getRegionTaxonomySpeciesRows(
 				s.use_animal_food, s.use_environmental, s.use_fuels, s.use_gene_sources,
 				s.use_invertebrate_food, s.use_materials, s.use_medicines,
 				s.use_poisons, s.use_social_uses, s.source_link, s.references_all, s.uses_total,
-				d.occurrence_status, n.distribution_area_count
+				d.occurrence_status, n.distribution_area_count,
+				COUNT(*) OVER () AS total_matches
 		 FROM distribution d
 		 JOIN species s USING (wcfp_id)
 		 LEFT JOIN taxonomy_nodes n ON n.wcfp_id = s.wcfp_id AND n.rank = 'species'
@@ -601,18 +625,18 @@ export async function queryRegionTaxonomyMatchedFamilies(
 	conn: Connection,
 	code: string,
 	searchQuery: string
-): Promise<RegionTaxonomyFamilyRow[]> {
-	const substring = `%${searchQuery.trim().toLowerCase()}%`;
-
-	return query<RegionTaxonomyFamilyRow>(
-		conn,
-		`SELECT family, species_count, genus_count
-		 FROM region_family_taxonomy
-		 WHERE code = ?
-		   AND LOWER(family) LIKE ?
-		 ORDER BY species_count DESC, family
-		 LIMIT 500`,
-		[code, substring]
+): Promise<Matched<RegionTaxonomyFamilyRow>> {
+	return splitTotal(
+		await query<RegionTaxonomyFamilyRow>(
+			conn,
+			`SELECT family, species_count, genus_count, COUNT(*) OVER () AS total_matches
+			 FROM region_family_taxonomy
+			 WHERE code = ?
+			   AND LOWER(family) LIKE ? ESCAPE '\\'
+			 ORDER BY species_count DESC, family
+			 LIMIT ${MATCH_LIMIT}`,
+			[code, likePattern(searchQuery)]
+		)
 	);
 }
 
@@ -620,18 +644,18 @@ export async function queryRegionTaxonomyMatchedGenera(
 	conn: Connection,
 	code: string,
 	searchQuery: string
-): Promise<RegionTaxonomyGenusRow[]> {
-	const substring = `%${searchQuery.trim().toLowerCase()}%`;
-
-	return query<RegionTaxonomyGenusRow>(
-		conn,
-		`SELECT family, genus, species_count
-		 FROM region_genus_taxonomy
-		 WHERE code = ?
-		   AND LOWER(genus) LIKE ?
-		 ORDER BY species_count DESC, genus
-		 LIMIT 500`,
-		[code, substring]
+): Promise<Matched<RegionTaxonomyGenusRow>> {
+	return splitTotal(
+		await query<RegionTaxonomyGenusRow>(
+			conn,
+			`SELECT family, genus, species_count, COUNT(*) OVER () AS total_matches
+			 FROM region_genus_taxonomy
+			 WHERE code = ?
+			   AND LOWER(genus) LIKE ? ESCAPE '\\'
+			 ORDER BY species_count DESC, family, genus
+			 LIMIT ${MATCH_LIMIT}`,
+			[code, likePattern(searchQuery)]
+		)
 	);
 }
 
@@ -646,7 +670,7 @@ export async function queryRegionTaxonomyMatchedSpecies(
 		includeTaxonomyNameMatches?: boolean;
 		occurrenceStatus?: OccurrenceStatus | null;
 	}
-): Promise<SpeciesRow[]> {
+): Promise<Matched<SpeciesRow>> {
 	const conditions: string[] = ['d.code = ?'];
 	const queryParams: unknown[] = [code];
 
@@ -654,7 +678,7 @@ export async function queryRegionTaxonomyMatchedSpecies(
 		conditions.push('d.occurrence_status = ?');
 		queryParams.push(params.occurrenceStatus);
 	}
-	const searchQuery = params.q?.trim().toLowerCase() ?? '';
+	const searchQuery = params.q?.trim() ?? '';
 
 	if (params.lifeforms?.length) {
 		const placeholders = params.lifeforms.map(() => '?').join(', ');
@@ -670,38 +694,43 @@ export async function queryRegionTaxonomyMatchedSpecies(
 	}
 
 	if (searchQuery) {
-		const substring = `%${searchQuery}%`;
+		const substring = likePattern(searchQuery);
 		if (params.includeTaxonomyNameMatches === false) {
-			conditions.push(`(LOWER(s.taxon_name) LIKE ? OR LOWER(s.authors) LIKE ?)`);
+			conditions.push(
+				`(LOWER(s.taxon_name) LIKE ? ESCAPE '\\' OR LOWER(s.authors) LIKE ? ESCAPE '\\')`
+			);
 			queryParams.push(substring, substring);
 		} else {
 			conditions.push(
 				`(
-					LOWER(s.taxon_name) LIKE ?
-					OR LOWER(s.authors) LIKE ?
-					OR LOWER(COALESCE(NULLIF(TRIM(s.family), ''), 'Unknown')) LIKE ?
-					OR LOWER(COALESCE(NULLIF(TRIM(s.genus), ''), 'Unknown')) LIKE ?
+					LOWER(s.taxon_name) LIKE ? ESCAPE '\\'
+					OR LOWER(s.authors) LIKE ? ESCAPE '\\'
+					OR LOWER(COALESCE(NULLIF(TRIM(s.family), ''), 'Unknown')) LIKE ? ESCAPE '\\'
+					OR LOWER(COALESCE(NULLIF(TRIM(s.genus), ''), 'Unknown')) LIKE ? ESCAPE '\\'
 				)`
 			);
 			queryParams.push(substring, substring, substring, substring);
 		}
 	}
 
-	return query<SpeciesRow>(
-		conn,
-		`SELECT s.wcfp_id, s.taxon_name, s.authors, s.family, s.genus,
+	return splitTotal(
+		await query<SpeciesRow>(
+			conn,
+			`SELECT s.wcfp_id, s.taxon_name, s.authors, s.family, s.genus,
 				s.lifeform, s.cwr, s.use_human_food,
 				s.use_animal_food, s.use_environmental, s.use_fuels, s.use_gene_sources,
 				s.use_invertebrate_food, s.use_materials, s.use_medicines,
 				s.use_poisons, s.use_social_uses, s.source_link, s.references_all, s.uses_total,
-				d.occurrence_status, n.distribution_area_count
+				d.occurrence_status, n.distribution_area_count,
+				COUNT(*) OVER () AS total_matches
 		 FROM distribution d
 		 JOIN species s USING (wcfp_id)
 		 LEFT JOIN taxonomy_nodes n ON n.wcfp_id = s.wcfp_id AND n.rank = 'species'
 		 WHERE ${conditions.join(' AND ')}
 		 ORDER BY s.family, s.genus, s.taxon_name
-		 LIMIT 500`,
-		queryParams
+		 LIMIT ${MATCH_LIMIT}`,
+			queryParams
+		)
 	);
 }
 
@@ -888,8 +917,8 @@ export async function queryTaxonomyRows(
 		lifeforms?: string[];
 		uses?: SpeciesUseKey[];
 	}
-): Promise<TaxonomyNodeRow[]> {
-	const searchQuery = params.q?.trim().toLowerCase() ?? '';
+): Promise<Matched<TaxonomyNodeRow>> {
+	const searchQuery = params.q?.trim() ?? '';
 	const queryParams: unknown[] = [];
 	const hasSpeciesTraitFilters =
 		Boolean(params.geographicOnly) ||
@@ -897,23 +926,23 @@ export async function queryTaxonomyRows(
 		Boolean(params.uses?.length);
 
 	if (!searchQuery && !hasSpeciesTraitFilters) {
-		return [];
+		return { rows: [], total: 0 };
 	}
 
 	const ctes: string[] = [];
 
 	if (searchQuery) {
-		const substring = `%${searchQuery}%`;
+		const substring = likePattern(searchQuery);
 		queryParams.push(substring, substring);
 		ctes.push(`
 			search_matches AS (
 				SELECT n.node_id
 				FROM taxonomy_nodes n
-				WHERE n.name_lower LIKE ?
+				WHERE n.name_lower LIKE ? ESCAPE '\\'
 				UNION
 				SELECT n.node_id
 				FROM taxonomy_nodes n
-				WHERE LOWER(n.authors) LIKE ?
+				WHERE LOWER(n.authors) LIKE ? ESCAPE '\\'
 			)
 		`);
 	}
@@ -941,7 +970,7 @@ export async function queryTaxonomyRows(
 
 		queryParams.push(...speciesParams);
 		ctes.push(`
-			matched AS (
+			candidates AS (
 				SELECT n.node_id
 				FROM taxonomy_nodes n
 				JOIN species s ON s.wcfp_id = n.wcfp_id
@@ -956,23 +985,27 @@ export async function queryTaxonomyRows(
 						)`
 						: ''
 				}
-				ORDER BY n.sort_key, n.name
-				LIMIT 500
 			)
 		`);
 	} else {
-		ctes.push(`
-			matched AS (
-				SELECT node_id
-				FROM search_matches
-				LIMIT 500
-			)
-		`);
+		ctes.push(`candidates AS (SELECT node_id FROM search_matches)`);
 	}
 
-	return query<TaxonomyNodeRow>(
-		conn,
-		`WITH ${ctes.join(',')},
+	// The order must be total: a LIMIT over an unordered set returns a different 500 each time.
+	ctes.push(`
+		matched AS (
+			SELECT c.node_id
+			FROM candidates c
+			JOIN taxonomy_nodes n ON n.node_id = c.node_id
+			ORDER BY n.depth, n.sort_key, n.node_id
+			LIMIT ${MATCH_LIMIT}
+		)
+	`);
+
+	return splitTotal(
+		await query<TaxonomyNodeRow>(
+			conn,
+			`WITH ${ctes.join(',')},
 			projected AS (
 				SELECT DISTINCT closure.ancestor_id AS node_id
 				FROM taxonomy_closure closure
@@ -994,10 +1027,12 @@ export async function queryTaxonomyRows(
 			n.distribution_area_count,
 			n.has_cwr,
 			n.lifeforms_json,
-			n.use_mask
+			n.use_mask,
+			(SELECT COUNT(*) FROM candidates) AS total_matches
 		FROM taxonomy_nodes n
 		JOIN projected p ON p.node_id = n.node_id
 		ORDER BY n.depth, n.sort_key, n.name`,
-		queryParams
+			queryParams
+		)
 	);
 }

@@ -4,9 +4,12 @@
 
 /**
  * Format a count for display — exact number with thousands separators.
+ *
+ * The locale is fixed: the page is rendered on the server and again in the browser, and a
+ * locale-dependent separator would differ between the two.
  */
 export function formatCount(count: number): string {
-	return count.toLocaleString();
+	return count.toLocaleString('en-US');
 }
 
 /**
@@ -15,7 +18,7 @@ export function formatCount(count: number): string {
 export function formatCountMaxDigits(count: number, maxDigits = 4): string {
 	const absValue = Math.abs(count);
 	if (absValue < 10 ** maxDigits) {
-		return count.toLocaleString();
+		return count.toLocaleString('en-US');
 	}
 
 	const units = [
@@ -31,5 +34,5 @@ export function formatCountMaxDigits(count: number, maxDigits = 4): string {
 		}
 	}
 
-	return count.toLocaleString();
+	return count.toLocaleString('en-US');
 }

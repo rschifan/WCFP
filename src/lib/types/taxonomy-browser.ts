@@ -49,6 +49,8 @@ export interface TaxonomyBrowserControllerState {
 	searchError: Readable<string | null>;
 	hasActiveQuery: Readable<boolean>;
 	hasNoResults: Readable<boolean>;
+	/** Total matches when the server returned only part of them; null otherwise. */
+	truncatedTotal: Readable<number | null>;
 	activeExpandedIds: Readable<Set<string>>;
 	activeLoadingNodeIds: Readable<Set<string>>;
 	summary: Readable<TaxonomyBrowserSummary>;

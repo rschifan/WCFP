@@ -318,6 +318,13 @@ export function createTaxonomyBrowserController(
 		([$hasActiveQuery, $loadingNodeIds]) => ($hasActiveQuery ? EMPTY_SET : $loadingNodeIds)
 	);
 
+	/** Total matches when the server returned only part of them; null otherwise. */
+	const truncatedTotalStore = derived(
+		[hasActiveQueryStore, searchController.result],
+		([$hasActiveQuery, $result]) =>
+			$hasActiveQuery && $result?.truncated ? $result.totalMatches : null
+	);
+
 	const hasNoResultsStore = derived(
 		[hasActiveQueryStore, searchController.status, queryDataStore],
 		([$hasActiveQuery, $searchStatus, $queryData]) =>
@@ -362,6 +369,7 @@ export function createTaxonomyBrowserController(
 		searchError: searchController.error,
 		hasActiveQuery: hasActiveQueryStore as Readable<boolean>,
 		hasNoResults: hasNoResultsStore as Readable<boolean>,
+		truncatedTotal: truncatedTotalStore as Readable<number | null>,
 		activeExpandedIds: activeExpandedIdsStore as Readable<Set<string>>,
 		activeLoadingNodeIds: activeLoadingNodeIdsStore as Readable<Set<string>>,
 		summary: summaryStore as Readable<TaxonomyBrowserSummary>,

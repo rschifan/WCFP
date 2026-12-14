@@ -6,6 +6,7 @@
 	import type { HierarchyEntryBadge } from '$lib/types/hierarchy';
 	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
 	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
+	import { formatCount } from '$lib/utils/format';
 	import { createTaxonomyBrowserController } from './controller';
 
 	interface Props {
@@ -53,6 +54,7 @@
 	const activeExpandedIdsStore = fromStore(controller.activeExpandedIds);
 	const activeLoadingNodeIdsStore = fromStore(controller.activeLoadingNodeIds);
 	const hasNoResultsStore = fromStore(controller.hasNoResults);
+	const truncatedTotalStore = fromStore(controller.truncatedTotal);
 	const summaryStore = fromStore(controller.summary);
 
 	const bootstrapState = $derived(bootstrapStateStore.current);
@@ -66,6 +68,7 @@
 	const activeExpandedIds = $derived(activeExpandedIdsStore.current);
 	const activeLoadingNodeIds = $derived(activeLoadingNodeIdsStore.current);
 	const hasNoResults = $derived(hasNoResultsStore.current);
+	const truncatedTotal = $derived(truncatedTotalStore.current);
 	const summary = $derived(summaryStore.current);
 
 	$effect(() => {
@@ -146,6 +149,15 @@
 				{emptyMessage}
 			</div>
 		{:else}
+			{#if truncatedTotal !== null}
+				<p
+					class="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900"
+					role="status"
+				>
+					Showing only part of {formatCount(truncatedTotal)} matching taxa. Refine the search or filters
+					to see the rest.
+				</p>
+			{/if}
 			<div class="min-h-0 flex-1 overflow-hidden">
 				<TaxonomyList
 					data={activeData}

@@ -5,6 +5,7 @@ import {
 	getTaxonomyChildrenRows,
 	getTaxonomyStartNodeId,
 	mapTaxonomyNodeRow,
+	MATCH_LIMIT,
 	queryTaxonomyRows
 } from './queries.js';
 import type {
@@ -227,7 +228,7 @@ export async function queryTaxonomy(params: {
 		const t2 = Date.now();
 
 		try {
-			const rows = await queryTaxonomyRows(conn, params);
+			const { rows, total } = await queryTaxonomyRows(conn, params);
 			const t3 = Date.now();
 			const nodes = finalizeProjectedNodes(
 				rows.map((row) => mapTaxonomyNodeRow(row)),
@@ -244,7 +245,9 @@ export async function queryTaxonomy(params: {
 				rootId: meta.rootId,
 				startFromId: meta.startFromId,
 				expandedIds,
-				nodes
+				nodes,
+				truncated: total > MATCH_LIMIT,
+				totalMatches: total
 			};
 		} finally {
 			releaseConnection(conn);

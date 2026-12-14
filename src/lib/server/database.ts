@@ -1,24 +1,23 @@
 /**
  * DuckDB singleton — READ_ONLY connection pool.
  *
- * Schema (created by scripts/build-duckdb.js):
- *   species            wcfp_id (PK), taxon_name, authors, family, genus,
- *                      kingdom, phylum, class, order, lifeform, cwr,
- *                      use_* boolean flags, source_link, references_all,
- *                      uses_total
- *   distribution       code + wcfp_id (PK), FK → species, occurrence_status,
- *                      introduced / extinct / location_doubtful flags
- *   regions            code (PK), area, country, iso_alpha2, iso_alpha3,
- *                      continent_code, continent, region_code, region,
- *                      unique_count_published, percentage, flora_richness,
- *                      pct_of_flora, geom
- *   region_stats       code (PK), total_species, family_count (pre-aggregated)
+ * Schema (created by scripts/build-duckdb.js; the columns the server depends on are listed in
+ * scripts/check-db-schema.js, which the deploy runs against the live file):
+ *   species                  one row per taxon: names, higher taxonomy, lifeform, cwr,
+ *                            cultivated, use_* flags, references
+ *   distribution             code + wcfp_id, occurrence_status
+ *   regions                  code, area, WGSRPD hierarchy, flora_richness, pct_of_flora, geom
+ *   region_stats             per-region totals
+ *   region_family_taxonomy   per-region family rows of the tree
+ *   region_genus_taxonomy    per-region genus rows of the tree
+ *   taxonomy_nodes           the global tree: one row per root/family/genus/species node
+ *   taxonomy_closure         ancestor/descendant pairs of that tree
  *
  * Regions are keyed by TDWG Level-3 code throughout. `area` is a display label taken from the
  * published dataset — names change between vintages, codes do not.
  *
- * Opened once at first request; reused for the lifetime of the process.
- * Each request opens its own lightweight Connection and closes it in finally.
+ * Opened at first request and reused for the lifetime of the process. A missing or unreadable
+ * file is not cached: the next request tries again.
  */
 
 import { existsSync } from 'fs';

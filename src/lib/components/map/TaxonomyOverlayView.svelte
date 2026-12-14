@@ -25,9 +25,7 @@
 	}
 
 	function handleNodeClick(node: TaxonomyNodeNormalized): void {
-		if (isNodeClickable(node)) {
-			selectedNodeId = node.id;
-		}
+		selectedNodeId = node.id;
 	}
 
 	function getNodeBadges(node: TaxonomyNodeNormalized) {

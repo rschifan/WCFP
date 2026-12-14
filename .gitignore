@@ -86,3 +86,4 @@ docs/
 # Local agent instructions and tooling — never committed.
 CLAUDE.md
 .claude/
+data/*.duckdb.building*

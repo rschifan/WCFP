@@ -45,7 +45,8 @@ const INPUT_SHP = path.join(ROOT, 'data/wgsrpd-master/level3/level3.shp');
 const OUTPUT_DB = path.join(ROOT, 'data/wcfp.duckdb');
 // Built beside the live file and renamed over it on success, so a failed build leaves the
 // database that was there instead of a half-written one at the path the server reads.
-const BUILD_DB = `${OUTPUT_DB}.tmp`;
+// Not `.tmp`: that name is DuckDB's own spill directory for the live file.
+const BUILD_DB = `${OUTPUT_DB}.building`;
 // ──────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ──────────────────────────────────────────────────────────────────────────────

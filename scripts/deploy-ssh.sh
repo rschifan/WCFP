@@ -99,9 +99,9 @@ as_owner "cd $STAGING && node check-db-schema.js $DB_REMOTE" \
 	|| { echo "   Aborting — nothing swapped, the site is untouched."; exit 1; }
 
 say "Activating"
-# A re-deploy of the live commit replaces its directory; the service keeps the files it already
-# has open until the restart below.
-as_owner "rm -rf $RELEASE.old && { [ ! -e $RELEASE ] || mv -T $RELEASE $RELEASE.old; } && mv -T $STAGING $RELEASE && rm -rf $RELEASE.old"
+# A re-deploy of the live commit replaces its directory. The one it replaces is kept as .old until
+# the health check has passed: it is the only copy of the build that was serving.
+as_owner "rm -rf $RELEASE.old && { [ ! -e $RELEASE ] || mv -T $RELEASE $RELEASE.old; } && mv -T $STAGING $RELEASE"
 # Both swaps are renames, so the service never observes a half-written target.
 as_owner "ln -sfn $DB_REMOTE $APP/shared/wcfp.duckdb.new && mv -T $APP/shared/wcfp.duckdb.new $APP/shared/wcfp.duckdb"
 as_owner "ln -sfn $RELEASE $APP/current.new && mv -T $APP/current.new $APP/current"
@@ -130,7 +130,8 @@ if [ "$CODE" != "200" ] || [ "$PROBE_CODE" != "200" ]; then
 		# First deploy: there was no `current` before, so the unit's own ExecStart is the way back.
 		remote "sudo rm -f /etc/systemd/system/$SERVICE.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart $SERVICE"
 	else
-		echo "   This commit was already the live release, so only the database was rolled back."
+		# This commit was already live: put back the build directory it was serving from.
+		as_owner "[ ! -e $RELEASE.old ] || { rm -rf $RELEASE.failed && mv -T $RELEASE $RELEASE.failed && mv -T $RELEASE.old $RELEASE && rm -rf $RELEASE.failed; }"
 		remote "sudo systemctl restart $SERVICE"
 	fi
 	sleep 4
@@ -139,6 +140,7 @@ if [ "$CODE" != "200" ] || [ "$PROBE_CODE" != "200" ]; then
 fi
 
 say "Live: $SHA"
+as_owner "rm -rf $RELEASE.old"
 as_owner "ls -1t $APP/releases | tail -n +6 | grep -v \"^$SHA\$\" | sed \"s|^|$APP/releases/|\" | xargs -r rm -rf || true"
 echo "Older releases pruned to the most recent five."
 

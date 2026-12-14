@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
 	clearRegionTaxonomyCache,
@@ -6,7 +8,11 @@ import {
 	queryRegionTaxonomy
 } from './region-taxonomy';
 
-describe('region taxonomy runtime', () => {
+// Reads the built database, which CI does not have.
+const DB_PATH =
+	process.env.DATABASE_PATH?.trim() || path.resolve(process.cwd(), 'data/wcfp.duckdb');
+
+describe.runIf(existsSync(DB_PATH))('region taxonomy runtime', () => {
 	it('returns a lightweight bootstrap and lazy children for a real region', async () => {
 		expect.assertions(4);
 		clearRegionTaxonomyCache();

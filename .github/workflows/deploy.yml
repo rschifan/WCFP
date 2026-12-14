@@ -134,8 +134,10 @@ jobs:
           STAGING="$APP/releases/.staging-$SHA-$GITHUB_RUN_ID"
           # Staging directories left by runs that failed before the rename. `ls` in the prune step
           # does not list dot-directories, so nothing else would ever remove them. The concurrency
-          # group above means no other run of this workflow can own one.
-          rm -rf "$APP"/releases/.staging-*
+          # group above means no other run of this workflow can own one. The pattern is this
+          # workflow's SHA-RUNID form only: scripts/deploy-ssh.sh stages as .staging-SHA and may be
+          # mid-upload.
+          rm -rf "$APP"/releases/.staging-*-*
           mkdir -p "$STAGING"
           cp -R build/. "$STAGING/"
           cp package.json pnpm-lock.yaml "$STAGING/"

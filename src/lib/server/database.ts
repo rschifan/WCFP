@@ -58,6 +58,8 @@ function getDB(): import('duckdb').Database {
 		// Not a usable handle: forget it, so the next request opens again rather than failing
 		// until the process is restarted.
 		if (_db === db) _db = null;
+		// Connections already pooled belong to the dead handle.
+		drainPool();
 		console.error(openFailure(err.message));
 	});
 	_db = db;

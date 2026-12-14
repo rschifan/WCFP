@@ -431,7 +431,13 @@
 		const ro = new ResizeObserver((entries) => {
 			const r = entries[0].contentRect;
 			if (r.width <= 0 || r.height <= 0) return;
-			if (r.width === width && r.height === height) return;
+			if (r.width === width && r.height === height) {
+				// Back at the size already drawn: nothing to re-project, so drop the pending resize
+				// and show the map again — no later change to width/height would do it.
+				clearTimeout(settleTimer);
+				mapReady = true;
+				return;
+			}
 
 			// Fade out on the first frame of a resize, then re-project when it stops.
 			mapReady = false;
@@ -532,6 +538,8 @@
 					}}
 					onmouseleave={() => {
 						hoveredCode = null;
+						// Moving on to a region with no data would otherwise leave this one's tooltip up.
+						hideTooltip();
 					}}
 					onclick={() => handleClick(feature)}
 				/>

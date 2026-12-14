@@ -108,7 +108,7 @@
 				{view}
 				titleId="species-scheda-title"
 				permalink={resolve('/species/[wcfpId]', { wcfpId: String(data.species.wcfpId) })}
-				geoJSON={regionGeometry.current.geoJSON}
+				geoJSON={regionGeometry.current.geoJSON ?? data.regionsGeoJSON}
 				onViewChange={handleViewChange}
 			/>
 		</div>

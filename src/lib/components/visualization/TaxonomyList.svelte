@@ -67,12 +67,6 @@
 		schedaTaxon = node;
 	}
 
-	$effect(() => {
-		if (externalSelectedNodeId !== undefined && externalSelectedNodeId !== selectedId) {
-			selectedId = externalSelectedNodeId;
-		}
-	});
-
 	function safelyEvaluateNodePredicate(
 		node: TaxonomyNodeNormalized,
 		predicate: ((node: TaxonomyNodeNormalized) => boolean) | undefined,
@@ -200,7 +194,7 @@
 		{@const childIds = node.childrenIds}
 		{@const hasKids = node.childrenLoaded ? childIds.length > 0 : node.childCount > 0}
 		{@const expanded = expandedIds.has(nodeId)}
-		{@const selected = selectedId === nodeId || externalSelectedNodeId === nodeId}
+		{@const selected = (externalSelectedNodeId ?? selectedId) === nodeId}
 		{@const isClickable = safelyEvaluateNodePredicate(node, isNodeClickable, 'clickability')}
 		{@const appearance = getNodeAppearance(node)}
 		{@const badges = getNodeBadgesFor(node)}

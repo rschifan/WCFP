@@ -140,8 +140,12 @@
 		untrack(() => {
 			view = node.hasDistribution && node.rank !== 'species' ? 'distribution' : initialView;
 
-			if (node.rank === 'species' && typeof node.wcfpId === 'number' && !page.state.scheda) {
-				pushedHistoryEntry = syncUrl('push', node.wcfpId, view);
+			if (node.rank === 'species' && typeof node.wcfpId === 'number') {
+				// An entry already ours (the dialog went from one species to another) is rewritten,
+				// not stacked: Back still closes the dialog, and the URL names the species shown.
+				pushedHistoryEntry = page.state.scheda
+					? syncUrl('replace', node.wcfpId, view)
+					: syncUrl('push', node.wcfpId, view);
 			}
 
 			void loadFor(node);

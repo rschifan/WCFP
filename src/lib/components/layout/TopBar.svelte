@@ -10,7 +10,6 @@
 		href: NavHref;
 		label: string;
 		icon: typeof House;
-		aliases?: readonly string[];
 	};
 
 	/**
@@ -20,17 +19,21 @@
 	const navItems = [
 		{ href: '/', label: 'Home', icon: House },
 		{ href: '/map', label: 'Map', icon: Globe },
-		{ href: '/taxonomy', label: 'Taxonomy', icon: ListTree, aliases: ['/taxonomy-map'] },
+		{ href: '/taxonomy', label: 'Taxonomy', icon: ListTree },
 		{ href: '/about', label: 'About', icon: Info }
 	] satisfies NavItem[];
 
 	/**
-	 * Check if current pathname matches route
-	 * Function reads reactive page state, so it's automatically reactive (Svelte 5)
+	 * A section stays lit on its sub-pages (/map/ITA), and under a base path: `resolve` adds the
+	 * same prefix `page.url.pathname` carries.
 	 */
-	function isActive(href: string, aliases?: readonly string[]): boolean {
-		return page.url.pathname === href || aliases?.includes(page.url.pathname) === true;
+	function isActive(href: NavHref): boolean {
+		const target = resolve(href);
+		const path = page.url.pathname;
+		return href === '/' ? path === target : path === target || path.startsWith(`${target}/`);
 	}
+
+	let drawerOpen = $state(false);
 
 	const animBackdrop =
 		'transition transition-discrete opacity-0 starting:data-[state=open]:opacity-0 data-[state=open]:opacity-100';
@@ -52,7 +55,7 @@
 <AppBar class="bg-surface-900 text-surface-50">
 	<AppBar.Toolbar class="grid-cols-[auto_1fr_auto]">
 		<AppBar.Lead>
-			<Dialog>
+			<Dialog open={drawerOpen} onOpenChange={(details) => (drawerOpen = details.open)}>
 				<Dialog.Trigger class="btn-icon btn-icon-lg hover:preset-tonal md:hidden" aria-label="Menu">
 					<Menu class="size-6" />
 				</Dialog.Trigger>
@@ -69,11 +72,12 @@
 								</Dialog.CloseTrigger>
 							</header>
 							<nav aria-label="Mobile navigation" class="flex flex-col gap-2">
-								{#each navItems as { href, label, icon: Icon, aliases } (href)}
-									{@const active = isActive(href, aliases)}
+								{#each navItems as { href, label, icon: Icon } (href)}
+									{@const active = isActive(href)}
 									{@const resolvedHref = resolve(href)}
 									<a
 										href={resolvedHref}
+										onclick={() => (drawerOpen = false)}
 										data-sveltekit-preload-data="hover"
 										class="{navLink} {active ? drawerNavLink.active : drawerNavLink.idle}"
 										aria-current={active ? 'page' : undefined}
@@ -100,8 +104,8 @@
 			</a>
 		</AppBar.Headline>
 		<AppBar.Trail class="hidden items-center gap-1 md:flex">
-			{#each navItems as { href, label, icon: Icon, aliases } (href)}
-				{@const active = isActive(href, aliases)}
+			{#each navItems as { href, label, icon: Icon } (href)}
+				{@const active = isActive(href)}
 				{@const resolvedHref = resolve(href)}
 				<a
 					href={resolvedHref}

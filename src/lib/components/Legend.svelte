@@ -111,11 +111,14 @@
 					{/each}
 				</div>
 				<div class="flex w-60 text-[10px] text-slate-600">
-					<span class="flex-1 text-left tabular-nums">{fmt(min)}</span>
-					{#each steps.breaks as value, index (index)}
-						<span class="flex-1 text-right tabular-nums">{fmt(value)}</span>
+					<!-- One cell per swatch, each labelled with its own upper bound, so every number sits
+					     under the edge it names; the minimum hangs off the left edge of the first. -->
+					{#each [...steps.breaks, max] as value, index (index)}
+						<span class="relative flex-1 text-right tabular-nums">
+							{#if index === 0}<span class="absolute left-0">{fmt(min)}</span>{/if}
+							{fmt(value)}
+						</span>
 					{/each}
-					<span class="flex-1 text-right tabular-nums">{fmt(max)}</span>
 				</div>
 			{:else}
 				<div class="relative">

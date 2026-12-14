@@ -27,11 +27,14 @@ export function formatCountMaxDigits(count: number, maxDigits = 4): string {
 		{ value: 1_000, suffix: 'k' }
 	];
 
-	for (const unit of units) {
-		if (absValue >= unit.value) {
-			const compact = (count / unit.value).toFixed(1);
-			return `${Number(compact)}${unit.suffix}`;
-		}
+	for (const [index, unit] of units.entries()) {
+		if (absValue < unit.value) continue;
+		const compact = Number((count / unit.value).toFixed(1));
+		// 999,950 rounds to 1000.0k: say 1M instead.
+		const larger = Math.abs(compact) >= 1000 ? units[index - 1] : undefined;
+		return larger
+			? `${Number((count / larger.value).toFixed(1))}${larger.suffix}`
+			: `${compact}${unit.suffix}`;
 	}
 
 	return count.toLocaleString('en-US');

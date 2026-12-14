@@ -27,6 +27,9 @@ const RANK_COLUMN: Record<string, string> = {
 	genus: 'genus'
 };
 
+/** Ranks above species that a distribution can be requested for. */
+export const DISTRIBUTION_RANKS: readonly string[] = Object.keys(RANK_COLUMN);
+
 // ── Use column whitelist ──────────────────────────────────────────────────────
 const USE_COLS: Record<string, string> = {
 	humanFood: 'use_human_food',
@@ -607,8 +610,7 @@ export async function getRegionTaxonomySpeciesRows(
 				s.use_animal_food, s.use_environmental, s.use_fuels, s.use_gene_sources,
 				s.use_invertebrate_food, s.use_materials, s.use_medicines,
 				s.use_poisons, s.use_social_uses, s.source_link, s.references_all, s.uses_total,
-				d.occurrence_status, n.distribution_area_count,
-				COUNT(*) OVER () AS total_matches
+				d.occurrence_status, n.distribution_area_count
 		 FROM distribution d
 		 JOIN species s USING (wcfp_id)
 		 LEFT JOIN taxonomy_nodes n ON n.wcfp_id = s.wcfp_id AND n.rank = 'species'
@@ -664,7 +666,6 @@ export async function queryRegionTaxonomyMatchedSpecies(
 	code: string,
 	params: {
 		q?: string;
-		geographicOnly?: boolean;
 		lifeforms?: string[];
 		uses?: SpeciesUseKey[];
 		includeTaxonomyNameMatches?: boolean;
@@ -687,7 +688,7 @@ export async function queryRegionTaxonomyMatchedSpecies(
 	}
 
 	for (const useKey of params.uses ?? []) {
-		const column = USE_COLS[useKey];
+		const column = Object.hasOwn(USE_COLS, useKey) ? USE_COLS[useKey] : undefined;
 		if (column) {
 			conditions.push(`s.${column} = TRUE`);
 		}
@@ -740,22 +741,24 @@ export async function queryRegionTaxonomyMatchedSpecies(
  * Species carry an occurrence status per area (native, introduced, extinct, doubtful) and no
  * count; higher ranks aggregate many species into a count and have no single status.
  *
- * @param rank    'species' | 'genus' | 'family' | 'order' | 'class' | 'phylum' | 'kingdom'
+ * @param rank    'species' or one of DISTRIBUTION_RANKS
  * @param name    taxon name at that rank
  * @param wcfpId  required when rank === 'species'
+ * @param nodeId  the node in the global taxonomy tree, when the request comes from it. A name is
+ *                not unique there — the same family name can sit under two orders — so the
+ *                node's own descendants are counted instead of everything sharing its name.
+ *                Region trees have their own ids and fall back to the name.
  */
 export async function getDistributionForRank(
 	conn: Connection,
 	rank: string,
 	name: string,
-	wcfpId?: number
+	wcfpId?: number,
+	nodeId?: string
 ): Promise<DistributionRow[]> {
-	const tq0 = Date.now();
-	let rows: DistributionRow[];
-
 	if (rank === 'species') {
 		if (wcfpId === undefined) return [];
-		rows = await query<DistributionRow>(
+		return query<DistributionRow>(
 			conn,
 			// No GROUP BY: (wcfp_id, code) is unique in `distribution`, so grouping only
 			// masked occurrence_status. Native and introduced ranges must stay distinguishable.
@@ -766,29 +769,52 @@ export async function getDistributionForRank(
 			 ORDER BY r.code`,
 			[wcfpId]
 		);
-	} else {
-		// Column name from closed whitelist — not user-supplied
-		const col = RANK_COLUMN[rank];
-		if (!col) return [];
+	}
 
-		rows = await query<DistributionRow>(
+	const isTreeNode =
+		nodeId !== undefined &&
+		(
+			await query(conn, `SELECT 1 FROM taxonomy_nodes WHERE node_id = ? AND rank = ?`, [
+				nodeId,
+				rank
+			])
+		).length > 0;
+
+	if (isTreeNode) {
+		return query<DistributionRow>(
 			conn,
 			`SELECT r.code, r.area AS name, COUNT(DISTINCT d.wcfp_id) AS count
-			 FROM distribution d
-			 JOIN species s USING (wcfp_id)
+			 FROM taxonomy_closure c
+			 JOIN taxonomy_nodes n ON n.node_id = c.descendant_id AND n.rank = 'species'
+			 JOIN distribution d ON d.wcfp_id = n.wcfp_id
 			 JOIN regions r USING (code)
-			 WHERE s.${col} = ?
+			 WHERE c.ancestor_id = ?
 			 GROUP BY r.code, r.area
-			 HAVING count > 0
 			 ORDER BY r.code`,
-			[name]
+			[nodeId]
 		);
 	}
 
-	console.log(
-		`[getDistributionForRank] rank=${rank} sql=${Date.now() - tq0}ms rows=${rows.length}`
+	// Column name from closed whitelist — not user-supplied
+	const col = Object.hasOwn(RANK_COLUMN, rank) ? RANK_COLUMN[rank] : undefined;
+	if (!col) return [];
+
+	return query<DistributionRow>(
+		conn,
+		`SELECT r.code, r.area AS name, COUNT(DISTINCT d.wcfp_id) AS count
+		 FROM distribution d
+		 JOIN species s USING (wcfp_id)
+		 JOIN regions r USING (code)
+		 WHERE s.${col} = ?
+		 GROUP BY r.code, r.area
+		 ORDER BY r.code`,
+		[name]
 	);
-	return rows;
+}
+
+/** True when `code` is a region in the database. */
+export async function regionExists(conn: Connection, code: string): Promise<boolean> {
+	return (await query(conn, `SELECT 1 FROM regions WHERE code = ?`, [code])).length > 0;
 }
 
 /**
@@ -962,7 +988,7 @@ export async function queryTaxonomyRows(
 		}
 
 		for (const useKey of params.uses ?? []) {
-			const column = USE_COLS[useKey];
+			const column = Object.hasOwn(USE_COLS, useKey) ? USE_COLS[useKey] : undefined;
 			if (column) {
 				speciesConditions.push(`s.${column} = TRUE`);
 			}

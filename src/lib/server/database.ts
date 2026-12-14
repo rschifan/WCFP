@@ -21,6 +21,7 @@
  * Each request opens its own lightweight Connection and closes it in finally.
  */
 
+import { existsSync } from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
 
@@ -35,29 +36,33 @@ const DB_PATH = DB_PATH_ENV
 // ── Singleton ────────────────────────────────────────────────────────────────
 
 let _db: import('duckdb').Database | null = null;
-// Guard against simultaneous first-request races
-let _dbInitializing = false;
+
+function openFailure(reason: string): Error {
+	return new Error(
+		`Failed to open DuckDB at "${DB_PATH}". ` +
+			`Run "pnpm build:db" to generate the database. ` +
+			`Original error: ${reason}`
+	);
+}
 
 function getDB(): import('duckdb').Database {
 	if (_db) return _db;
-	if (_dbInitializing) {
-		// Spin briefly — only possible on true parallel first requests
-		throw new Error('Database is initializing, please retry');
+
+	// The driver opens asynchronously and its constructor never throws, so a missing file would
+	// otherwise be cached as a handle on which every later query fails.
+	if (!existsSync(DB_PATH)) {
+		throw openFailure('file not found');
 	}
-	_dbInitializing = true;
-	try {
-		_db = new duckdb.Database(DB_PATH, { access_mode: 'READ_ONLY' });
-		return _db;
-	} catch (err) {
-		_dbInitializing = false;
-		throw new Error(
-			`Failed to open DuckDB at "${DB_PATH}". ` +
-				`Run "pnpm build:db" to generate the database. ` +
-				`Original error: ${err instanceof Error ? err.message : String(err)}`
-		);
-	} finally {
-		_dbInitializing = false;
-	}
+
+	const db = new duckdb.Database(DB_PATH, { access_mode: 'READ_ONLY' }, (err) => {
+		if (!err) return;
+		// Not a usable handle: forget it, so the next request opens again rather than failing
+		// until the process is restarted.
+		if (_db === db) _db = null;
+		console.error(openFailure(err.message));
+	});
+	_db = db;
+	return db;
 }
 
 // ── Connection ───────────────────────────────────────────────────────────────
@@ -125,7 +130,7 @@ export function releaseConnection(conn: import('duckdb').Connection): void {
 }
 
 /** Drain and close all pooled connections (called on DB reset). */
-export function drainPool(): void {
+function drainPool(): void {
 	let conn: import('duckdb').Connection | undefined;
 	while ((conn = _pool.pop())) {
 		conn.close();
@@ -195,18 +200,6 @@ export function query<T>(
 		conn.all(sql, ...params, (err: Error | null, rows: unknown[]) => {
 			if (err) reject(err);
 			else resolve(normalizeBigInt(rows) as T[]);
-		});
-	});
-}
-
-/**
- * Execute a SQL statement (no return value).
- */
-export function run(conn: import('duckdb').Connection, sql: string): Promise<void> {
-	return new Promise((resolve, reject) => {
-		conn.run(sql, (err: Error | null) => {
-			if (err) reject(err);
-			else resolve();
 		});
 	});
 }

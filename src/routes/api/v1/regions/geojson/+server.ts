@@ -6,6 +6,7 @@
 
 import { json } from '@sveltejs/kit';
 import { getConnection } from '$lib/server/database.js';
+import { CACHE_PUBLIC_1H } from '$lib/server/params.js';
 import { getGeoFeatures } from '$lib/server/queries.js';
 import type { Connection } from 'duckdb';
 import type { FeatureCollection } from 'geojson';
@@ -63,9 +64,5 @@ async function getCachedGeoJSON(): Promise<FeatureCollection> {
 }
 
 export const GET = async () => {
-	return json(await getCachedGeoJSON(), {
-		headers: {
-			'cache-control': 'public, max-age=3600, stale-while-revalidate=86400'
-		}
-	});
+	return json(await getCachedGeoJSON(), { headers: CACHE_PUBLIC_1H });
 };

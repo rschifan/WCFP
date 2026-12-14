@@ -1,7 +1,9 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { queryRegionTaxonomy } from './region-taxonomy';
+import { borrowConnection, releaseConnection } from './database';
+import { getDistributionForRank } from './queries';
+import { assertRegionExists, queryRegionTaxonomy } from './region-taxonomy';
 import { queryTaxonomy } from './taxonomy-bootstrap';
 
 /**
@@ -63,5 +65,57 @@ describe.runIf(HAS_RUNTIME_DATA)('taxonomy query truncation', () => {
 		expect.assertions(1);
 
 		expect((await queryRegionTaxonomy('ITA', { q: 'vitis vinifera' })).truncated).toBe(false);
+	});
+});
+
+describe.runIf(HAS_RUNTIME_DATA)('taxonomy node scoping', () => {
+	it('maps a tree node by its own descendants, not by everything sharing its name', async () => {
+		expect.assertions(2);
+
+		// The workbook files one taxon (Hordeum nutans, with no distribution records) under an
+		// Amaryllidaceae in Poales; the family proper is in Asparagales. By name alone both nodes
+		// would map the same 400-odd taxa.
+		const conn = borrowConnection();
+		try {
+			const proper = await getDistributionForRank(
+				conn,
+				'family',
+				'Amaryllidaceae',
+				undefined,
+				'root/Plantae/Tracheophyta/Liliopsida/Asparagales/Amaryllidaceae'
+			);
+			const stray = await getDistributionForRank(
+				conn,
+				'family',
+				'Amaryllidaceae',
+				undefined,
+				'root/Plantae/Tracheophyta/Liliopsida/Poales/Amaryllidaceae'
+			);
+
+			expect(stray).toEqual([]);
+			expect(proper.length).toBeGreaterThan(100);
+		} finally {
+			releaseConnection(conn);
+		}
+	});
+
+	it('keeps genus counts within their family when a status scopes the search', async () => {
+		expect.assertions(2);
+
+		const { nodes } = await queryRegionTaxonomy('ITA', { q: 'a', occurrenceStatus: 'introduced' });
+		const byId = new Map(nodes.map((node) => [node.id, node]));
+		const genera = nodes.filter((node) => node.rank === 'genus');
+
+		expect(genera.length).toBeGreaterThan(0);
+		expect(
+			genera.filter((genus) => genus.count > (byId.get(genus.parentId ?? '')?.count ?? 0))
+		).toEqual([]);
+	});
+
+	it('answers 404 for a well-formed code that is not a region', async () => {
+		expect.assertions(2);
+
+		await expect(assertRegionExists('ITA')).resolves.toBeUndefined();
+		await expect(assertRegionExists('ZZZ')).rejects.toMatchObject({ status: 404 });
 	});
 });

@@ -21,7 +21,7 @@
 		<TaxonomyOverlayView class="h-full w-full" />
 	</main>
 
-	<footer class="shrink-0">
+	<div class="shrink-0">
 		<Footer />
-	</footer>
+	</div>
 </div>

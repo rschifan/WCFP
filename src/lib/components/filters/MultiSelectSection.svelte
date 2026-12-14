@@ -53,7 +53,7 @@
 					aria-label="Remove {option.label} filter"
 				>
 					{option.label}
-					<X class="h-3 w-3" />
+					<X class="h-3 w-3" aria-hidden="true" />
 				</button>
 			{/each}
 		</div>

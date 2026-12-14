@@ -23,6 +23,7 @@
 	onclick={onClick}
 	title={option.title}
 	aria-label={option.ariaLabel ?? option.label}
+	aria-pressed={option.selected}
 >
 	{#if option.icon}
 		{@const Icon = option.icon}

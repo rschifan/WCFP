@@ -218,12 +218,9 @@
 		)}
 		{@const isLoading = loadingNodeIds?.has(nodeId) ?? false}
 
-		<li
-			class="m-0 list-none p-0"
-			role="treeitem"
-			aria-expanded={hasKids ? expanded : undefined}
-			aria-selected={selected}
-		>
+		<!-- A plain nested list: the row inside is the control and carries the expanded state.
+		     Tree roles would promise arrow-key navigation this list does not implement. -->
+		<li class="m-0 list-none p-0">
 			<HierarchyEntryRow
 				entry={speciesInteraction?.entry ?? entry}
 				preset={taxonomyBrowserPreset}
@@ -260,7 +257,6 @@
 <div class="flex h-full flex-col overflow-hidden bg-slate-50">
 	<ul
 		class="m-0 flex-1 list-none overflow-x-hidden overflow-y-auto px-2 pb-8"
-		role="tree"
 		aria-label="Taxonomy hierarchy"
 	>
 		{#each visibleRootIds as visibleRootId (visibleRootId)}

@@ -27,6 +27,7 @@
 				value={model.searchQuery}
 				oninput={(event) => model.onSearchChange(event.currentTarget.value)}
 				placeholder={model.searchPlaceholder}
+				aria-label={model.searchPlaceholder}
 				class="app-input-accent w-full rounded-sm border border-slate-200 bg-slate-50 py-1.5 pr-8 pl-8 text-sm text-black placeholder:text-slate-400"
 			/>
 			<div class="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">

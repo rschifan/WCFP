@@ -14,7 +14,7 @@
 	import { X } from 'lucide-svelte';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { pushState, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import TaxonScheda, { type DistributionState, type SchedaView } from './TaxonScheda.svelte';
@@ -51,11 +51,14 @@
 		taxon ? `taxon-scheda-${taxon.id.replaceAll('/', '-')}` : 'taxon-scheda'
 	);
 	const permalink = $derived(
-		isSpecies && typeof taxon?.wcfpId === 'number' ? `${base}/species/${taxon.wcfpId}` : null
+		isSpecies && typeof taxon?.wcfpId === 'number' ? resolve('/species/[wcfpId]', { wcfpId: String(taxon.wcfpId) }) : null
 	);
 
 	function speciesUrl(wcfpId: number, nextView: SchedaView): string {
-		return `${base}/species/${wcfpId}${nextView === 'distribution' ? '?view=distribution' : ''}`;
+		return (
+			resolve('/species/[wcfpId]', { wcfpId: String(wcfpId) }) +
+			(nextView === 'distribution' ? '?view=distribution' : '')
+		);
 	}
 
 	/**
@@ -67,8 +70,11 @@
 		const url = speciesUrl(wcfpId, nextView);
 		const state = { scheda: { wcfpId, view: nextView } };
 		try {
+			// speciesUrl() is resolve() plus a query string, which the rule cannot see through.
+			/* eslint-disable svelte/no-navigation-without-resolve */
 			if (kind === 'push') pushState(url, state);
 			else replaceState(url, state);
+			/* eslint-enable svelte/no-navigation-without-resolve */
 			return true;
 		} catch {
 			return false;

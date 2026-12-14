@@ -9,3 +9,6 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# Lockfile is generated
+pnpm-lock.yaml

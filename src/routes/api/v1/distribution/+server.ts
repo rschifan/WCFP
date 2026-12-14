@@ -45,14 +45,7 @@ export const GET = async ({ url }) => {
 	try {
 		conn = borrowConnection();
 		const distribution = await getDistributionForRank(conn, rank, name ?? '', wcfpId);
-		const payload = { data: distribution };
-		const serialized = JSON.stringify(payload);
-		return new Response(serialized, {
-			headers: {
-				'content-type': 'application/json',
-				'cache-control': 'no-store'
-			}
-		});
+		return json({ data: distribution }, { headers: { 'cache-control': 'no-store' } });
 	} finally {
 		if (conn) releaseConnection(conn);
 	}

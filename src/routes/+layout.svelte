@@ -31,6 +31,8 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<style>{rootPaletteCss}</style>
+	<!-- Svelte does not interpolate inside a nested <style>, so the element is written as HTML. -->
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- build-time constant, no user input -->
+	{@html `<style>${rootPaletteCss}</style>`}
 </svelte:head>
 {@render children()}

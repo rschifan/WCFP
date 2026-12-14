@@ -196,6 +196,7 @@
 		if (!geoJSON) return EMPTY;
 
 		const hasDistribution = distributionData.size > 0;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this derivation
 		const knownCodes = new Set<string>();
 		const counts: number[] = [];
 
@@ -510,7 +511,6 @@
 		: 'opacity-0'}"
 	bind:this={containerEl}
 >
-	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<svg
 		bind:this={svgEl}
 		{width}
@@ -530,7 +530,6 @@
 			<!-- 1. Base fills + thin boundary strokes -->
 			{#each projectedFeatures as feature (feature.code ?? feature.name)}
 				{@const isSelected = feature.code !== null && feature.code === selectedRegion}
-				<!-- svelte-ignore a11y_click_events_have_key_events -->
 				<path
 					d={feature.d}
 					fill={classification === 'quantile'

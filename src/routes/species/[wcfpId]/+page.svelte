@@ -7,7 +7,7 @@
 	 */
 	import { fromStore } from 'svelte/store';
 	import { replaceState } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { ArrowLeft } from 'lucide-svelte';
 	import TopBar from '$lib/components/layout/TopBar.svelte';
 	import Footer from '$lib/components/layout/Footer.svelte';
@@ -27,7 +27,7 @@
 	const view = $derived(chosenView ?? data.view);
 
 	$effect(() => {
-		data.species.wcfpId;
+		void data.species.wcfpId;
 		chosenView = null;
 	});
 
@@ -66,7 +66,8 @@
 	function handleViewChange(next: SchedaView) {
 		chosenView = next;
 		const query = next === 'distribution' ? '?view=distribution' : '';
-		replaceState(`${base}/species/${data.species.wcfpId}${query}`, {});
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() plus a query string
+		replaceState(resolve('/species/[wcfpId]', { wcfpId: String(data.species.wcfpId) }) + query, {});
 	}
 </script>
 
@@ -87,7 +88,7 @@
 			the page offers a way into one rather than stranding them on a single taxon.
 		-->
 		<a
-			href={`${base}/taxonomy`}
+			href={resolve('/taxonomy')}
 			class="app-accent-text-hover mb-4 inline-flex items-center gap-1.5 text-sm text-surface-600-400"
 		>
 			<ArrowLeft class="size-4" aria-hidden="true" />
@@ -106,7 +107,7 @@
 				{distribution}
 				{view}
 				titleId="species-scheda-title"
-				permalink={`${base}/species/${data.species.wcfpId}`}
+				permalink={resolve('/species/[wcfpId]', { wcfpId: String(data.species.wcfpId) })}
 				geoJSON={regionGeometry.current.geoJSON}
 				onViewChange={handleViewChange}
 			/>

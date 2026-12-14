@@ -10,7 +10,7 @@
 	 * or family has only a distribution, so it gets the map and no tab bar.
 	 */
 	import { Tabs } from '@skeletonlabs/skeleton-svelte';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { ChevronRight, ExternalLink } from 'lucide-svelte';
 	import TaxonomyDistributionMap from '$lib/components/map/TaxonomyDistributionMap.svelte';
 	import ReferenceList from '$lib/components/references/ReferenceList.svelte';
@@ -254,7 +254,7 @@
 									<li class="break-inside-avoid py-0.5">
 										<!-- Same destination as clicking the region on the main map. -->
 										<a
-											href={`${base}/map/${area.code}`}
+											href={resolve('/map/[region]', { region: area.code })}
 											class="app-accent-text-hover text-surface-800-200 hover:underline"
 										>
 											{area.name}

@@ -92,6 +92,7 @@
 		const q = normalize(debounced);
 		if (!q) return [];
 
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this derivation
 		const hits = new Map<string, Result>();
 		const upsert = (code: string, score: number, via: string[] = []) => {
 			const existing = hits.get(code);

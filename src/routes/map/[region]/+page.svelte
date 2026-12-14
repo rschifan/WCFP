@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import type { RegionFeature, RegionFeatureCollection } from '$lib/stores/region-geometry';
 	import { SpeciesPanel } from '$lib/components/species';
 
@@ -22,7 +22,7 @@
 	});
 
 	function handleClose() {
-		goto(`${base}/map`, { keepFocus: true, noScroll: true });
+		goto(resolve('/map'), { keepFocus: true, noScroll: true });
 	}
 </script>
 

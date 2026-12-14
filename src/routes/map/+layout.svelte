@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { base, resolve } from '$app/paths';
 	import { fromStore } from 'svelte/store';
 	import type { FeatureCollection } from 'geojson';
 	import TopBar from '$lib/components/layout/TopBar.svelte';
@@ -35,7 +35,7 @@
 
 	function handleSelectRegion(code: string) {
 		previewRegion = null;
-		goto(`${base}/map/${encodeURIComponent(code)}`, { keepFocus: true, noScroll: true });
+		goto(resolve('/map/[region]', { region: code }), { keepFocus: true, noScroll: true });
 	}
 
 	function handlePreviewRegion(code: string | null) {
@@ -72,6 +72,7 @@
 	 */
 	const distributionData = $derived.by<Map<string, number>>(() => {
 		if (mapMode === 'pct') {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this derivation
 			const out = new Map<string, number>();
 			for (const feature of geoJSON?.features ?? []) {
 				const code = feature.properties?.LEVEL3_COD ?? feature.properties?.code;

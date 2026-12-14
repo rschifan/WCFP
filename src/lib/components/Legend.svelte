@@ -16,14 +16,10 @@
 		title?: string;
 		subtitle?: string;
 		position?: Position;
-		className?: string;
 		colors?: LegendColors;
-		showLevelLabels?: boolean;
-		maxDigits?: number;
 		/** Overrides the compact integer formatting — a share is not a count. */
 		format?: (value: number) => string;
 		noDataColor?: string;
-		noDataLabel?: string;
 		/**
 		 * Present when the map classifies rather than stretches a ramp: one swatch per class,
 		 * labelled with the class boundaries. `breaks` holds the interior edges, so there is
@@ -47,13 +43,9 @@
 		title = 'Legend',
 		subtitle,
 		position = 'top',
-		className = '',
 		colors = { low: '#e5f5e0', mid: '#a1d99b', high: '#31a354' },
-		showLevelLabels = false,
-		maxDigits = 4,
 		format,
 		noDataColor,
-		noDataLabel = 'No data',
 		steps,
 		categories,
 		showTitle = true
@@ -72,7 +64,7 @@
 	);
 	const centerClass = $derived(position === 'bottom-left' ? '' : 'left-1/2 -translate-x-1/2');
 	const fmt = $derived((value: number) =>
-		format ? format(value) : formatCountMaxDigits(value, maxDigits)
+		format ? format(value) : formatCountMaxDigits(value, 4)
 	);
 	const gradientStyle = $derived(
 		`background: linear-gradient(to right, ${colors.low} 0%, ${colors.mid} 50%, ${colors.high} 100%);`
@@ -80,7 +72,7 @@
 </script>
 
 <div
-	class={`absolute ${centerClass} ${positionClass} z-10 ${className}`}
+	class={`absolute ${centerClass} ${positionClass} z-10`}
 	role="group"
 	aria-label={title}
 	aria-describedby={subtitle ? subtitleId : undefined}
@@ -136,21 +128,12 @@
 				<div class="grid grid-cols-3 text-xs text-slate-600">
 					<div class="justify-self-start text-left">
 						<div class="font-bold text-slate-700">{fmt(min)}</div>
-						{#if showLevelLabels}
-							<div class="text-slate-500">Low</div>
-						{/if}
 					</div>
 					<div class="text-center">
 						<div class="font-bold text-slate-700">{fmt(mid)}</div>
-						{#if showLevelLabels}
-							<div class="text-slate-500">Medium</div>
-						{/if}
 					</div>
 					<div class="justify-self-end text-right">
 						<div class="font-bold text-slate-700">{fmt(max)}</div>
-						{#if showLevelLabels}
-							<div class="text-slate-500">High</div>
-						{/if}
 					</div>
 				</div>
 			{/if}
@@ -162,7 +145,7 @@
 						style={`background-color: ${noDataColor};`}
 						aria-hidden="true"
 					></span>
-					<span>{noDataLabel}</span>
+					<span>No data</span>
 				</div>
 			{/if}
 		</div>

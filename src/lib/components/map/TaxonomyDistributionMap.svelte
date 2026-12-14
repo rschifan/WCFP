@@ -3,7 +3,7 @@
 	import { geoPath } from 'd3-geo';
 	import { fitFocus } from '$lib/map/projection';
 	import Legend from '../Legend.svelte';
-	import { APP_MAP_PALETTE, type MapPalette } from '$lib/constants/palette';
+	import { APP_MAP_PALETTE } from '$lib/constants/palette';
 	import {
 		computeFillColor,
 		occurrenceFillColor,
@@ -22,8 +22,6 @@
 		 * was introduced. Supplying this switches the map and its legend to categories.
 		 */
 		occurrenceData?: Map<string, OccurrenceStatusFilter>;
-		palette?: MapPalette;
-		showLegend?: boolean;
 	}
 
 	interface TooltipState {
@@ -54,13 +52,9 @@
 	const VIEWBOX_HEIGHT = 620;
 	const PADDING = 28;
 
-	let {
-		geoJSON,
-		distributionData,
-		occurrenceData,
-		palette = APP_MAP_PALETTE,
-		showLegend = true
-	}: Props = $props();
+	let { geoJSON, distributionData, occurrenceData }: Props = $props();
+
+	const palette = APP_MAP_PALETTE;
 
 	let tooltip = $state<TooltipState | null>(null);
 
@@ -241,7 +235,7 @@
 		</div>
 	{/if}
 
-	{#if showLegend && isCategorical && legendCategories.length > 0}
+	{#if isCategorical && legendCategories.length > 0}
 		<Legend
 			min={0}
 			mid={0}
@@ -251,7 +245,7 @@
 			position="bottom"
 			categories={legendCategories}
 		/>
-	{:else if showLegend && !isCategorical && countRange.max > 0}
+	{:else if !isCategorical && countRange.max > 0}
 		<Legend
 			min={countRange.min}
 			mid={countRange.mid}

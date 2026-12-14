@@ -50,50 +50,30 @@
 	>
 		{#each visibleActions as action (action.id)}
 			{@const Icon = action.icon}
-			{#if action.kind === 'link' && action.href}
-				<a
-					href={action.href}
-					target={action.target}
-					rel="external"
-					class={getActionClasses(action)}
-					aria-label={action.ariaLabel ?? action.label}
-					title={action.tooltip ?? action.label ?? action.ariaLabel}
-					onclick={(event) => event.stopPropagation()}
-					onkeydown={(event) => event.stopPropagation()}
-				>
-					{#if Icon}
-						<Icon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-					{/if}
-					{#if action.label}
-						<span>{action.label}</span>
-					{/if}
-				</a>
-			{:else}
-				<button
-					type="button"
-					class={getActionClasses(action)}
-					disabled={action.disabled}
-					aria-label={action.ariaLabel ?? action.label}
-					title={action.tooltip ?? action.label ?? action.ariaLabel}
-					onclick={(event) => {
-						event.stopPropagation();
-						if (!action.disabled) {
-							onAction?.(
-								action,
-								event.currentTarget instanceof HTMLElement ? event.currentTarget : null
-							);
-						}
-					}}
-					onkeydown={(event) => event.stopPropagation()}
-				>
-					{#if Icon}
-						<Icon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-					{/if}
-					{#if action.label}
-						<span>{action.label}</span>
-					{/if}
-				</button>
-			{/if}
+			<button
+				type="button"
+				class={getActionClasses(action)}
+				disabled={action.disabled}
+				aria-label={action.ariaLabel ?? action.label}
+				title={action.tooltip ?? action.label ?? action.ariaLabel}
+				onclick={(event) => {
+					event.stopPropagation();
+					if (!action.disabled) {
+						onAction?.(
+							action,
+							event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+						);
+					}
+				}}
+				onkeydown={(event) => event.stopPropagation()}
+			>
+				{#if Icon}
+					<Icon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+				{/if}
+				{#if action.label}
+					<span>{action.label}</span>
+				{/if}
+			</button>
 		{/each}
 	</svelte:element>
 {/if}

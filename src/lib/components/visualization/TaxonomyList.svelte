@@ -18,7 +18,6 @@
 		onToggleExpanded?: (node: TaxonomyNodeNormalized) => void;
 		loadingNodeIds?: Set<string>;
 		onNodeSelect?: (node: TaxonomyNodeNormalized, path: string) => void;
-		class?: string;
 		isNodeClickable?: (node: TaxonomyNodeNormalized) => boolean;
 		selectedNodeId?: string;
 		getNodeBadges?: (node: TaxonomyNodeNormalized) => readonly HierarchyEntryBadge[] | undefined;
@@ -33,7 +32,6 @@
 		onToggleExpanded,
 		loadingNodeIds,
 		onNodeSelect,
-		class: className = '',
 		isNodeClickable,
 		selectedNodeId: externalSelectedNodeId,
 		getNodeBadges,
@@ -265,7 +263,7 @@
 	{/if}
 {/snippet}
 
-<div class="flex h-full flex-col overflow-hidden bg-slate-50 {className}">
+<div class="flex h-full flex-col overflow-hidden bg-slate-50">
 	<ul
 		class="m-0 flex-1 list-none overflow-x-hidden overflow-y-auto px-2 pb-8"
 		role="tree"

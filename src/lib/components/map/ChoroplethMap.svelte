@@ -5,7 +5,7 @@
 	import { zoom as d3zoom, zoomIdentity, zoomTransform } from 'd3-zoom';
 	import { select } from 'd3-selection';
 	import Legend from '../Legend.svelte';
-	import { APP_MAP_PALETTE, type MapPalette } from '$lib/constants/palette';
+	import { APP_MAP_PALETTE } from '$lib/constants/palette';
 	import {
 		classColors,
 		classFillColor,
@@ -60,21 +60,6 @@
 		/** External hover preview — renders a hover border without pointer interaction. */
 		previewRegion?: string | null;
 		onRegionClick?: (regionCode: string) => void;
-		/** Choropleth gradient colors — overrides palette.low/mid/high. */
-		colors?: { low: string; mid: string; high: string };
-		palette?: MapPalette;
-		/** Hover border color — overrides palette.hover. */
-		hoverColor?: string;
-		/** Selected region border color — overrides palette.selected. */
-		selectedColor?: string;
-		/** Selected region fill overlay color — overrides palette.selectedFill. */
-		selectedFillColor?: string;
-		/** Opacity of the selected region fill overlay (0–1, default 0.3). */
-		selectedFillOpacity?: number;
-		/** Stroke width of the selected region border in SVG user-units (default 3). */
-		selectedStrokeWidth?: number;
-		tooltipOffset?: number;
-		showLegend?: boolean;
 		/** Noun for the measured value, used in the tooltip and aria labels. */
 		valueLabel?: string;
 		/** Formats the value for tooltip and legend ticks — percentages are not integers. */
@@ -87,12 +72,9 @@
 		 * where a linear ramp would spend its dark end on a handful of outliers.
 		 */
 		classification?: 'continuous' | 'quantile';
-		/** Number of classes when `classification` is `quantile`. */
-		classCount?: number;
 		legendTitle?: string;
 		legendSubtitle?: string;
 		legendPosition?: 'top' | 'bottom' | 'bottom-left';
-		autoFitBounds?: boolean;
 	}
 
 	// ---------------------------------------------------------------------------
@@ -101,6 +83,11 @@
 
 	const PADDING = 20;
 	const LABEL_ZOOM_THRESHOLD = 4;
+	/** Number of classes when `classification` is `quantile`. */
+	const CLASS_COUNT = 5;
+	const SELECTED_FILL_OPACITY = 0.3;
+	const SELECTED_STROKE_WIDTH = 3;
+	const TOOLTIP_OFFSET = 10;
 
 	// ---------------------------------------------------------------------------
 	// Pure utility functions
@@ -132,24 +119,13 @@
 		selectedRegion = null,
 		previewRegion = null,
 		onRegionClick,
-		colors,
-		palette = APP_MAP_PALETTE,
-		hoverColor,
-		selectedColor,
-		selectedFillColor,
-		selectedFillOpacity = 0.3,
-		selectedStrokeWidth = 3,
-		tooltipOffset = 10,
-		showLegend = true,
 		legendTitle = 'Count',
 		legendSubtitle,
 		legendPosition = 'bottom',
-		autoFitBounds = true,
 		valueLabel = 'Count',
 		formatValue = (v: number) => v.toLocaleString(),
 		zeroIsData = false,
-		classification = 'continuous',
-		classCount = 5
+		classification = 'continuous'
 	}: Props = $props();
 
 	// ---------------------------------------------------------------------------
@@ -174,12 +150,8 @@
 	// Derived colours
 	// ---------------------------------------------------------------------------
 
-	const effectiveColors = $derived(
-		colors ?? { low: palette.low, mid: palette.mid, high: palette.high }
-	);
-	const effectiveHoverColor = $derived(hoverColor ?? palette.hover);
-	const effectiveSelectedColor = $derived(selectedColor ?? palette.selected);
-	const effectiveSelectedFill = $derived(selectedFillColor ?? palette.selectedFill);
+	const palette = APP_MAP_PALETTE;
+	const rampColors = { low: palette.low, mid: palette.mid, high: palette.high };
 
 	// ---------------------------------------------------------------------------
 	// Single-pass enrichment
@@ -244,11 +216,11 @@
 	// Quantile classification, computed once per data change rather than per polygon.
 	const classBreaks = $derived(
 		classification === 'quantile'
-			? computeQuantileBreaks(enriched.values, classCount, zeroIsData)
+			? computeQuantileBreaks(enriched.values, CLASS_COUNT, zeroIsData)
 			: []
 	);
 	const classPalette = $derived(
-		classification === 'quantile' ? classColors(effectiveColors, classCount) : []
+		classification === 'quantile' ? classColors(rampColors, CLASS_COUNT) : []
 	);
 
 	// ---------------------------------------------------------------------------
@@ -411,7 +383,7 @@
 	}
 
 	$effect(() => {
-		if (!svgEl || !autoFitBounds) return;
+		if (!svgEl) return;
 		// Fit to the whole geography, not to whichever features currently carry data. A filter
 		// changes only the colouring, so refitting on the data-bearing subset made the map jump
 		// a few pixels whenever the filtered set covered a different bounding box — switching to
@@ -534,13 +506,7 @@
 					d={feature.d}
 					fill={classification === 'quantile'
 						? classFillColor(feature.count, classBreaks, classPalette, palette.noData, zeroIsData)
-						: computeFillColor(
-								feature.count,
-								countRange,
-								effectiveColors,
-								palette.noData,
-								zeroIsData
-							)}
+						: computeFillColor(feature.count, countRange, rampColors, palette.noData, zeroIsData)}
 					fill-opacity={classification === 'quantile'
 						? isSelected
 							? 0.7
@@ -575,10 +541,10 @@
 				{#if sf}
 					<path
 						d={sf.d}
-						fill={effectiveSelectedFill}
-						fill-opacity={selectedFillOpacity}
-						stroke={effectiveSelectedColor}
-						stroke-width={selectedStrokeWidth}
+						fill={palette.selectedFill}
+						fill-opacity={SELECTED_FILL_OPACITY}
+						stroke={palette.selected}
+						stroke-width={SELECTED_STROKE_WIDTH}
 						stroke-linejoin="round"
 						pointer-events="none"
 					/>
@@ -592,7 +558,7 @@
 					<path
 						d={hf.d}
 						fill="none"
-						stroke={effectiveHoverColor}
+						stroke={palette.hover}
 						stroke-width="2"
 						stroke-linejoin="round"
 						pointer-events="none"
@@ -622,7 +588,7 @@
 	{#if tooltip}
 		<div
 			class="pointer-events-none absolute z-20 rounded-lg bg-slate-900 px-3 py-2 text-white shadow-xl"
-			style="left: {tooltip.x + tooltipOffset}px; top: {tooltip.y + tooltipOffset}px;"
+			style="left: {tooltip.x + TOOLTIP_OFFSET}px; top: {tooltip.y + TOOLTIP_OFFSET}px;"
 		>
 			<div class="text-sm font-semibold">{tooltip.name}</div>
 			<div class="text-xs text-slate-300">
@@ -635,7 +601,7 @@
 		</div>
 	{/if}
 
-	{#if showLegend && countRange.max > 0}
+	{#if countRange.max > 0}
 		<Legend
 			min={countRange.min}
 			mid={countRange.mid}
@@ -644,7 +610,7 @@
 			subtitle={legendSubtitle}
 			format={formatValue}
 			position={legendPosition}
-			colors={effectiveColors}
+			colors={rampColors}
 			steps={classification === 'quantile'
 				? { breaks: classBreaks, palette: classPalette }
 				: undefined}

@@ -238,6 +238,7 @@ export function createTaxonomyBrowserController(
 			return false;
 		}
 
+		childrenErrorStore.set(null);
 		const controller = new AbortController();
 		childAbortControllers.set(node.id, controller);
 		loadingNodeIdsStore.set(new Set([...loadingNodeIds, node.id]));
@@ -301,7 +302,13 @@ export function createTaxonomyBrowserController(
 
 	function setFilters(filters: TaxonomyFilters) {
 		filtersStore.set(filters);
+		childrenErrorStore.set(null);
 	}
+
+	// A failed expand is old news once the search text changes.
+	const stopClearingChildrenError = searchInput.debouncedQuery.subscribe(() =>
+		childrenErrorStore.set(null)
+	);
 
 	const hasActiveQueryStore = derived(
 		[searchInput.debouncedQuery, filtersStore],
@@ -357,6 +364,7 @@ export function createTaxonomyBrowserController(
 		currentSource = null;
 		resetRuntime();
 		searchController.destroy();
+		stopClearingChildrenError();
 		searchInput.destroy();
 		unsubscribeQueryRequest();
 		unsubscribeSearchResult();

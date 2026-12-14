@@ -126,6 +126,8 @@ if [ "$CODE" != "200" ] || [ "$PROBE_CODE" != "200" ]; then
 		# override stays: without it the unit returns to a release path that may be pruned.
 		as_owner "ln -sfn $PREV_RELEASE $APP/current.new && mv -T $APP/current.new $APP/current"
 		remote "sudo systemctl restart $SERVICE"
+		# Left by the swap when an earlier, never-live attempt of this commit was on disk.
+		as_owner "rm -rf $RELEASE.old"
 	elif [ -z "$PREV_RELEASE" ]; then
 		# First deploy: there was no `current` before, so the unit's own ExecStart is the way back.
 		remote "sudo rm -f /etc/systemd/system/$SERVICE.service.d/override.conf && sudo systemctl daemon-reload && sudo systemctl restart $SERVICE"
@@ -145,6 +147,7 @@ as_owner "ls -1t $APP/releases | tail -n +6 | grep -v \"^$SHA\$\" | sed \"s|^|$A
 echo "Older releases pruned to the most recent five."
 
 # Each upload is a full copy of the database. Keep the live one and the one it replaced, which is
-# the rollback target of the next deploy until that deploy has itself gone live.
-as_owner "ls -1t $APP/shared/wcfp-*.duckdb | grep -vxF -e $DB_REMOTE -e $PREV_DB | tail -n +2 | xargs -r rm -f || true"
+# the rollback target of the next deploy until that deploy has itself gone live. Matched by file
+# name, which is unique per content: PREV_DB is a canonical path and need not equal the listed one.
+as_owner "ls -1t $APP/shared/wcfp-*.duckdb | grep -vF -e ${DB_REMOTE##*/} -e ${PREV_DB##*/} | tail -n +2 | xargs -r rm -f || true"
 echo "Older databases pruned: the live one, the previous one and the most recent other are kept."

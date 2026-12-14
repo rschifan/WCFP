@@ -5,9 +5,6 @@
 	"description": "World Checklist of Food Plants (WCFP) - Interactive platform for browsing food plant taxonomy and distribution data",
 	"type": "module",
 	"packageManager": "pnpm@9.15.3",
-	"engines": {
-		"node": ">=22"
-	},
 	"scripts": {
 		"dev": "vite dev",
 		"local": "pnpm dev",

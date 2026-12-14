@@ -142,7 +142,8 @@ export function createAsyncSearchController<Result>(): AsyncSearchState<Result> 
 				currentAbortController = null;
 			}
 
-			if (currentRequestKey === requestKey) {
+			// By id, not by key: a newer request for the same text may be the one in flight.
+			if (requestId === currentRequestId) {
 				currentRequestKey = null;
 			}
 		}

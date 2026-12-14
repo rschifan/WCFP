@@ -45,6 +45,8 @@
 	let loadId = 0;
 	/** True between our pushState and the matching pop, so close() knows to unwind history. */
 	let pushedHistoryEntry = $state(false);
+	// True between close() calling history.back() and the popstate it raises.
+	let unwinding = false;
 
 	const isSpecies = $derived(taxon?.rank === 'species');
 	const open = $derived(taxon !== null);
@@ -140,7 +142,11 @@
 		untrack(() => {
 			view = node.hasDistribution && node.rank !== 'species' ? 'distribution' : initialView;
 
-			if (node.rank === 'species' && typeof node.wcfpId === 'number') {
+			if (unwinding) {
+				// The previous card's entry is still being popped, so `page.state.scheda` is stale
+				// and there is no entry to rewrite. This card opens without a URL of its own.
+				pushedHistoryEntry = false;
+			} else if (node.rank === 'species' && typeof node.wcfpId === 'number') {
 				// An entry already ours (the dialog went from one species to another) is rewritten,
 				// not stacked: Back still closes the dialog, and the URL names the species shown.
 				pushedHistoryEntry = page.state.scheda
@@ -159,6 +165,10 @@
 	// our own unwinding finds nothing to do and cannot close the dialog twice.
 	$effect(() => {
 		function handlePop() {
+			if (unwinding) {
+				unwinding = false;
+				return;
+			}
 			if (!pushedHistoryEntry) return;
 			pushedHistoryEntry = false;
 			onClose();
@@ -188,7 +198,10 @@
 		const hadHistoryEntry = pushedHistoryEntry;
 		pushedHistoryEntry = false;
 		onClose();
-		if (hadHistoryEntry) history.back();
+		if (hadHistoryEntry) {
+			unwinding = true;
+			history.back();
+		}
 	}
 
 	function retry() {

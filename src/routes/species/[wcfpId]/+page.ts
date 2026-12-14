@@ -11,7 +11,7 @@ import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, url, fetch }) => {
 	// The whole segment, not its leading digits: /species/12abc is not species 12.
-	if (!/^[1-9]\d*$/.test(params.wcfpId)) {
+	if (!/^[1-9]\d{0,14}$/.test(params.wcfpId)) {
 		error(404, `No species at /species/${params.wcfpId}.`);
 	}
 	const wcfpId = Number(params.wcfpId);

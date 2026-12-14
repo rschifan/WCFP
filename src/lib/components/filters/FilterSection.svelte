@@ -12,9 +12,9 @@
 </script>
 
 {#if section.kind === 'toggle-chip'}
-	<ToggleChipSection section={section} />
+	<ToggleChipSection {section} />
 {:else if section.kind === 'multi-chip'}
-	<MultiChipSection section={section} />
+	<MultiChipSection {section} />
 {:else}
-	<MultiSelectSection section={section} />
+	<MultiSelectSection {section} />
 {/if}

@@ -358,7 +358,9 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 
 		await expect.element(page.getByText('Browse Taxonomy')).toBeInTheDocument();
 
-		await page.getByRole('button', { name: 'Open the distribution map for Asterus testus, 1 area' }).click();
+		await page
+			.getByRole('button', { name: 'Open the distribution map for Asterus testus, 1 area' })
+			.click();
 
 		await expect.element(page.getByLabelText('Taxonomy distribution map')).toBeInTheDocument();
 		expect(distributionRequestCount).toBe(1);
@@ -411,7 +413,9 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 			target: createTarget()
 		});
 
-		const openButton = page.getByRole('button', { name: 'Open the distribution map for Asterus testus, 1 area' });
+		const openButton = page.getByRole('button', {
+			name: 'Open the distribution map for Asterus testus, 1 area'
+		});
 		await openButton.click();
 		await expect.element(page.getByLabelText('Taxonomy distribution map')).toBeInTheDocument();
 		await page.getByRole('button', { name: 'Close' }).click();

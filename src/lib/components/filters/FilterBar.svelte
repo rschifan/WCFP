@@ -83,7 +83,9 @@
 	</div>
 
 	{#if model.searchStatus === 'error' && model.searchError}
-		<div class="mx-3 mb-2 flex items-start gap-2 rounded-sm border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-800">
+		<div
+			class="mx-3 mb-2 flex items-start gap-2 rounded-sm border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-800"
+		>
 			<CircleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
 			<span>{model.searchError}</span>
 		</div>

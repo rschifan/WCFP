@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { spring } from 'svelte/motion';
-	import type {
-		TaxonomyNodeNormalized
-	} from '$lib/types/taxonomy';
+	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
 	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
 	import { buildTaxonomyTraitBadges, SHARED_TRAIT_BADGE_LEVELS } from '$lib/components/hierarchy';
 	import { TaxonomyBrowser } from '$lib/components/taxonomy-browser';
@@ -249,7 +247,6 @@
 				{onSummaryChange}
 				class="h-full w-full"
 			/>
-
 		</div>
 	</div>
 {/if}

@@ -26,14 +26,17 @@ export const GET = async ({ params }) => {
 			error(404, { message: `Region "${code}" not found` });
 		}
 
-		return json({
-			data: {
-				...stats,
-				top_families: topFamilies.map((f) => ({ family: f.family, count: f.cnt }))
+		return json(
+			{
+				data: {
+					...stats,
+					top_families: topFamilies.map((f) => ({ family: f.family, count: f.cnt }))
+				}
+			},
+			{
+				headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' }
 			}
-		}, {
-			headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' }
-		});
+		);
 	} finally {
 		if (conn) releaseConnection(conn);
 	}

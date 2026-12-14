@@ -21,9 +21,12 @@ export const GET = async ({ params }) => {
 		if (!stats) {
 			error(404, { message: `Region "${code}" not found` });
 		}
-		return json({ data: stats }, {
-			headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' }
-		});
+		return json(
+			{ data: stats },
+			{
+				headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' }
+			}
+		);
 	} finally {
 		if (conn) releaseConnection(conn);
 	}

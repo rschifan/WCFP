@@ -42,7 +42,12 @@
 </script>
 
 {#if visibleActions.length > 0}
-	<svelte:element this={inline ? 'span' : 'div'} class={inline ? 'inline-flex shrink-0 items-center gap-1 align-baseline' : 'flex shrink-0 items-center gap-1'}>
+	<svelte:element
+		this={inline ? 'span' : 'div'}
+		class={inline
+			? 'inline-flex shrink-0 items-center gap-1 align-baseline'
+			: 'flex shrink-0 items-center gap-1'}
+	>
 		{#each visibleActions as action (action.id)}
 			{@const Icon = action.icon}
 			{#if action.kind === 'link' && action.href}

@@ -13,11 +13,7 @@
 		onClose?: () => void;
 	}
 
-	let {
-		regionCode,
-		regionName,
-		onClose
-	}: Props = $props();
+	let { regionCode, regionName, onClose }: Props = $props();
 
 	const occurrence = fromStore(occurrenceFilterStore);
 

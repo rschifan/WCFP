@@ -169,7 +169,10 @@ export function createTaxonomyBrowserController(
 
 	const queryRequestStore = derived(
 		[browseDataStore, searchInput.debouncedQuery, filtersStore],
-		([$browseData, $debouncedQuery, $filters]): { requestKey: string; query: TaxonomyBrowserQuery } | null => {
+		([$browseData, $debouncedQuery, $filters]): {
+			requestKey: string;
+			query: TaxonomyBrowserQuery;
+		} | null => {
 			if (!$browseData || !currentSource) {
 				return null;
 			}

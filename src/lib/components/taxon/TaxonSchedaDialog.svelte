@@ -51,7 +51,9 @@
 		taxon ? `taxon-scheda-${taxon.id.replaceAll('/', '-')}` : 'taxon-scheda'
 	);
 	const permalink = $derived(
-		isSpecies && typeof taxon?.wcfpId === 'number' ? resolve('/species/[wcfpId]', { wcfpId: String(taxon.wcfpId) }) : null
+		isSpecies && typeof taxon?.wcfpId === 'number'
+			? resolve('/species/[wcfpId]', { wcfpId: String(taxon.wcfpId) })
+			: null
 	);
 
 	function speciesUrl(wcfpId: number, nextView: SchedaView): string {

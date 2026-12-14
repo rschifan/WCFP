@@ -13,9 +13,12 @@ export const GET = async () => {
 	try {
 		conn = borrowConnection();
 		const regions = await getAllRegionStats(conn);
-		return json({ data: regions }, {
-			headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' }
-		});
+		return json(
+			{ data: regions },
+			{
+				headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' }
+			}
+		);
 	} finally {
 		if (conn) releaseConnection(conn);
 	}

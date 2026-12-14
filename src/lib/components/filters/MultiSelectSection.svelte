@@ -24,7 +24,10 @@
 </script>
 
 <div>
-	<label for={section.selectId} class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+	<label
+		for={section.selectId}
+		class="text-[11px] font-semibold tracking-wide text-slate-500 uppercase"
+	>
 		{section.title}
 	</label>
 	<select

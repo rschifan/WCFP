@@ -1,7 +1,5 @@
 <script lang="ts">
-	import type {
-		TaxonomyNodeNormalized
-	} from '$lib/types/taxonomy';
+	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
 	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
 	import { buildTaxonomyTraitBadges, SHARED_TRAIT_BADGE_LEVELS } from '$lib/components/hierarchy';
 	import { TaxonomyBrowser } from '$lib/components/taxonomy-browser';
@@ -115,7 +113,9 @@
 		<div class="flex h-full w-full min-w-0 flex-col bg-white">
 			<div class="border-b border-slate-200 px-4 py-4">
 				<h2 class="text-xl font-semibold text-slate-900">Browse Taxonomy</h2>
-				<p class="mt-1 text-sm text-slate-600">Select a taxon to view its geographic distribution.</p>
+				<p class="mt-1 text-sm text-slate-600">
+					Select a taxon to view its geographic distribution.
+				</p>
 			</div>
 
 			<TaxonomyBrowser
@@ -209,7 +209,6 @@
 					{onSummaryChange}
 					class="h-full w-full"
 				/>
-
 			</div>
 		{/if}
 	</div>

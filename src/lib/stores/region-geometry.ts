@@ -1,4 +1,4 @@
-import { get, writable, type Readable } from 'svelte/store';
+import { writable, type Readable } from 'svelte/store';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 
 export const REGION_GEOJSON_VERSION = '2026-08-15-flora-share';
@@ -69,8 +69,4 @@ export function primeRegionGeometryStore(geoJSON: RegionFeatureCollection): void
 
 export function clearRegionGeometryStore(): void {
 	store.set(EMPTY_STATE);
-}
-
-export function getRegionGeometrySnapshot(): RegionGeometryState {
-	return get(store);
 }

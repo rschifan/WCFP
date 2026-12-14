@@ -46,7 +46,7 @@ export interface TaxonDistribution {
 	areaCount: number;
 }
 
-export function buildDistributionUrl(node: TaxonomyNodeNormalized): string | null {
+function buildDistributionUrl(node: TaxonomyNodeNormalized): string | null {
 	if (node.rank === 'species' && typeof node.wcfpId === 'number') {
 		return `${base}/api/v1/distribution?rank=species&wcfp_id=${node.wcfpId}`;
 	}

@@ -1,4 +1,4 @@
-import type { SpeciesUseKey, SpeciesUses } from './species';
+import type { SpeciesUseKey } from './species';
 
 /**
  * Type definitions for taxonomy data and visualization
@@ -160,24 +160,4 @@ export interface TaxonomyQueryPayload {
 	startFromId: string;
 	expandedIds: string[];
 	nodes: TaxonomyNodeNormalized[];
-}
-
-/**
- * Species enriched with full taxonomy
- */
-export interface EnrichedSpecies {
-	wcfpId: number;
-	name: string;
-	authors: string;
-	family: string;
-	genus: string;
-	kingdom: string;
-	phylum: string;
-	class: string;
-	order: string;
-	lifeform?: string;
-	cwr?: boolean;
-	uses?: SpeciesUses;
-	sourceLink?: string;
-	referencesAll?: string[];
 }

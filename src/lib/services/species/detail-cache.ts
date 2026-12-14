@@ -23,15 +23,6 @@ function normalizeSpeciesPayload(payload: unknown): Species {
 	throw new Error('Invalid species detail response');
 }
 
-export function primeSpeciesDetail(species: Species): Species {
-	speciesDetailCache.set(species.wcfpId, species);
-	return species;
-}
-
-export function getCachedSpeciesDetail(wcfpId: number): Species | undefined {
-	return speciesDetailCache.get(wcfpId);
-}
-
 export async function fetchSpeciesDetail(wcfpId: number): Promise<Species> {
 	const cached = speciesDetailCache.get(wcfpId);
 	if (cached) {
@@ -61,9 +52,4 @@ export async function fetchSpeciesDetail(wcfpId: number): Promise<Species> {
 
 	inFlightRequests.set(wcfpId, request);
 	return request;
-}
-
-export function clearSpeciesDetailCache(): void {
-	speciesDetailCache.clear();
-	inFlightRequests.clear();
 }

@@ -101,7 +101,3 @@ body {
 .app-spinner-accent {
 	border-top-color: var(--app-color-accent-strong);
 }
-
-.app-spinner-ping {
-	border-color: var(--app-color-accent-strong);
-}

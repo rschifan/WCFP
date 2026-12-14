@@ -1,12 +1,5 @@
-import { ABOUT_USE_CATEGORIES, SPECIES_USE_ORDER } from '$lib/constants/portal-help';
-import type { Species, SpeciesUseKey, SpeciesUses } from '$lib/types/species';
-
-const USE_CATEGORIES_BY_KEY = new Map(
-	ABOUT_USE_CATEGORIES.filter(
-		(category): category is (typeof ABOUT_USE_CATEGORIES)[number] & { key: SpeciesUseKey } =>
-			Boolean(category.key)
-	).map((category) => [category.key, category])
-);
+import { SPECIES_USE_ORDER } from '$lib/constants/portal-help';
+import type { SpeciesUses } from '$lib/types/species';
 
 export function parseReferencesAll(rawValue: string | null | undefined): string[] {
 	const raw = String(rawValue ?? '').trim();
@@ -51,13 +44,4 @@ export function buildSpeciesUsesFromFlags(flags: {
 	}
 
 	return uses;
-}
-
-export function getSpeciesUseCategories(species: Pick<Species, 'uses'>) {
-	const uses = species.uses;
-	if (!uses) return [];
-
-	return SPECIES_USE_ORDER.filter((useKey) => Boolean(uses[useKey]))
-		.map((useKey) => USE_CATEGORIES_BY_KEY.get(useKey)!)
-		.filter(Boolean);
 }

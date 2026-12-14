@@ -55,41 +55,6 @@ export interface RegionStats {
 }
 
 /**
- * Cache entry with TTL
- */
-export interface CacheEntry<T> {
-	data: T;
-	timestamp: number;
-}
-
-/**
- * Manifest for content-hashed species data files.
- * Maps region names to their hashed filenames.
- */
-export interface SpeciesManifest {
-	generated: number;
-	files: Record<string, string>;
-}
-
-/**
  * Keys for species use categories (excluding 'total')
  */
 export type SpeciesUseKey = Exclude<keyof SpeciesUses, 'total'>;
-
-/**
- * Active filters for species list
- */
-export interface SpeciesFilters {
-	lifeforms: Set<string>;
-	cwr: boolean | null; // null = no filter, true = only CWR
-	uses: Set<SpeciesUseKey>;
-}
-
-/**
- * Empty/default filter state
- */
-export const EMPTY_FILTERS: SpeciesFilters = {
-	lifeforms: new Set(),
-	cwr: null,
-	uses: new Set()
-};

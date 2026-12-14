@@ -17,10 +17,6 @@ import type {
 import { SPECIES_USE_ORDER } from '$lib/constants/portal-help';
 import { buildSpeciesUsesFromFlags, parseReferencesAll } from '$lib/utils/species/metadata';
 
-// ── FTS index name (matches PRAGMA create_fts_index('species', ...)) ─────────
-const FTS_INDEX = 'fts_main_species';
-const FTS_FIELDS = 'taxon_name,family,genus,authors';
-
 // ── Rank column whitelist (never interpolated from user input) ────────────────
 const RANK_COLUMN: Record<string, string> = {
 	kingdom: 'kingdom',
@@ -52,13 +48,6 @@ export interface RegionStats {
 	code: string;
 	total_species: number;
 	family_count: number;
-}
-
-export interface TopFamily {
-	code: string;
-	family: string;
-	cnt: number;
-	rank: number;
 }
 
 export interface RegionTaxonomyFamilyRow {
@@ -416,18 +405,6 @@ export async function getChecklistSummary(conn: Connection): Promise<ChecklistSu
 }
 
 /**
- * All region stats, keyed by TDWG3 code.
- */
-export async function getAllRegionStats(conn: Connection): Promise<RegionStats[]> {
-	return query<RegionStats>(
-		conn,
-		`SELECT r.area, r.code, rs.total_species, rs.family_count
-		 FROM region_stats rs
-		 JOIN regions r USING (code)`
-	);
-}
-
-/**
  * Stats for a single region.
  */
 export async function getRegionStats(conn: Connection, code: string): Promise<RegionStats | null> {
@@ -503,17 +480,6 @@ export async function getStatusFacets(
 		 ${scoped ? 'WHERE code = ?' : ''}
 		 GROUP BY occurrence_status`,
 		scoped ? [code] : []
-	);
-}
-
-/**
- * Top 10 families for a region.
- */
-export async function getRegionTopFamilies(conn: Connection, code: string): Promise<TopFamily[]> {
-	return query<TopFamily>(
-		conn,
-		`SELECT code, family, cnt, rank FROM region_top_families WHERE code = ? ORDER BY rank`,
-		[code]
 	);
 }
 
@@ -740,64 +706,6 @@ export async function queryRegionTaxonomyMatchedSpecies(
 }
 
 /**
- * All species in a region, optionally filtered.
- *
- * Column names in WHERE clauses are resolved from closed whitelists (USE_COLS)
- * before being interpolated — they are never derived from user input.
- */
-export async function getSpeciesForRegion(
-	conn: Connection,
-	code: string,
-	filters: {
-		lifeforms?: string[];
-		cwr?: boolean;
-		uses?: string[];
-		limit?: number;
-		offset?: number;
-	} = {}
-): Promise<Species[]> {
-	const conditions: string[] = ['d.code = ?'];
-	const params: unknown[] = [code];
-
-	if (filters.lifeforms?.length) {
-		const placeholders = filters.lifeforms.map(() => '?').join(', ');
-		conditions.push(`s.lifeform IN (${placeholders})`);
-		params.push(...filters.lifeforms);
-	}
-
-	if (filters.cwr === true) {
-		conditions.push(`s.cwr = TRUE`);
-	}
-
-	// Column names come from a closed whitelist — never user-supplied
-	for (const use of filters.uses ?? []) {
-		const col = USE_COLS[use];
-		if (col) conditions.push(`s.${col} = TRUE`);
-	}
-
-	// limit/offset are validated integers from the caller; parameterized here
-	const limit = filters.limit ?? 5000;
-	const offset = filters.offset ?? 0;
-	params.push(limit, offset);
-
-	const rows = await query<SpeciesRow>(
-		conn,
-		`SELECT s.wcfp_id, s.taxon_name, s.authors, s.family, s.genus,
-				s.lifeform, s.cwr, s.use_human_food,
-				s.use_animal_food, s.use_environmental, s.use_fuels, s.use_gene_sources,
-				s.use_invertebrate_food, s.use_materials, s.use_medicines,
-				s.use_poisons, s.use_social_uses, s.source_link, s.references_all, s.uses_total
-		 FROM distribution d JOIN species s USING (wcfp_id)
-		 WHERE ${conditions.join(' AND ')}
-		 ORDER BY s.taxon_name
-		 LIMIT ? OFFSET ?`,
-		params
-	);
-
-	return rows.map(mapSpeciesRow);
-}
-
-/**
  * Distribution for a taxonomy node at a given rank.
  *
  * Species carry an occurrence status per area (native, introduced, extinct, doubtful) and no
@@ -872,35 +780,6 @@ export async function getSpeciesById(conn: Connection, wcfpId: number): Promise<
 		[wcfpId]
 	);
 	return rows[0] ? mapSpeciesRow(rows[0]) : null;
-}
-
-/**
- * Full-text search on species (taxon_name, family, genus, authors).
- * Returns BM25-ranked results.
- *
- * BM25 score is computed once in a CTE to avoid double-evaluation.
- */
-export async function searchSpecies(conn: Connection, q: string, limit = 50): Promise<Species[]> {
-	const rows = await query<SpeciesRow>(
-		conn,
-		`WITH scored AS (
-			SELECT wcfp_id,
-				   ${FTS_INDEX}.match_bm25(wcfp_id, ?, fields := '${FTS_FIELDS}') AS score
-			FROM species
-			WHERE score IS NOT NULL
-		)
-		SELECT s.wcfp_id, s.taxon_name, s.authors, s.family, s.genus, s.lifeform, s.cwr, s.use_human_food,
-			   s.use_animal_food, s.use_environmental, s.use_fuels, s.use_gene_sources,
-			   s.use_invertebrate_food, s.use_materials, s.use_medicines,
-			   s.use_poisons, s.use_social_uses, s.source_link, s.references_all, s.uses_total
-		FROM scored
-		JOIN species s USING (wcfp_id)
-		ORDER BY scored.score DESC
-		LIMIT ?`,
-		[q, limit]
-	);
-
-	return rows.map(mapSpeciesRow);
 }
 
 export async function getTaxonomyAvailableLifeforms(conn: Connection): Promise<string[]> {

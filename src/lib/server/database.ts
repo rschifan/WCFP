@@ -13,7 +13,6 @@
  *                      unique_count_published, percentage, flora_richness,
  *                      pct_of_flora, geom
  *   region_stats       code (PK), total_species, family_count (pre-aggregated)
- *   region_top_families  code, family, cnt, rank (top 10 per region)
  *
  * Regions are keyed by TDWG Level-3 code throughout. `area` is a display label taken from the
  * published dataset — names change between vintages, codes do not.

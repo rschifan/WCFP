@@ -46,15 +46,6 @@ export interface Species {
 }
 
 /**
- * Aggregated statistics for a region
- */
-export interface RegionStats {
-	totalSpecies: number;
-	familyCount: number;
-	topFamilies: Array<{ family: string; count: number }>;
-}
-
-/**
  * Keys for species use categories (excluding 'total')
  */
 export type SpeciesUseKey = Exclude<keyof SpeciesUses, 'total'>;

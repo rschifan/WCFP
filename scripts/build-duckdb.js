@@ -167,8 +167,7 @@ async function main() {
 	// ── Load extensions ──────────────────────────────────────────────────────
 	console.log('📦 Loading extensions...');
 	await loadExtension(conn, 'spatial');
-	await loadExtension(conn, 'fts');
-	console.log('   spatial ✓  fts ✓\n');
+	console.log('   spatial ✓\n');
 
 	// ── Create schema ────────────────────────────────────────────────────────
 	console.log('🏗️  Creating schema...');
@@ -466,25 +465,7 @@ async function main() {
 	const [{ stats_count }] = await exec(conn, `SELECT COUNT(*) AS stats_count FROM region_stats`);
 	console.log(`   ${stats_count.toLocaleString()} region stats rows ✓\n`);
 
-	// ── Step 5: Pre-aggregate region_top_families ────────────────────────────
-	console.log('🏆 Pre-aggregating top families per region...');
-	await run(
-		conn,
-		`
-		CREATE TABLE region_top_families AS
-		SELECT code, family, cnt,
-			   ROW_NUMBER() OVER (PARTITION BY code ORDER BY cnt DESC) AS rank
-		FROM (
-			SELECT d.code, s.family, COUNT(DISTINCT d.wcfp_id) AS cnt
-			FROM distribution d JOIN species s USING (wcfp_id)
-			GROUP BY d.code, s.family
-		) t
-		QUALIFY rank <= 10
-	`
-	);
-	console.log('   region_top_families ✓\n');
-
-	// ── Step 6: Pre-aggregate region taxonomy tables ────────────────────────
+	// ── Step 5: Pre-aggregate region taxonomy tables ────────────────────────
 	console.log('🌱 Pre-aggregating region taxonomy tables...');
 	await run(
 		conn,
@@ -516,7 +497,7 @@ async function main() {
 	);
 	console.log('   region_family_taxonomy, region_genus_taxonomy ✓\n');
 
-	// ── Step 7: Build incremental taxonomy runtime tables ────────────────────
+	// ── Step 6: Build incremental taxonomy runtime tables ────────────────────
 	console.log('🌿 Building taxonomy runtime tables...');
 	const distributionAreaCountRows = await exec(
 		conn,
@@ -712,7 +693,7 @@ async function main() {
 	);
 	console.log(`   ${Number(taxonomy_node_count).toLocaleString()} taxonomy nodes ✓\n`);
 
-	// ── Step 8: Indexes ───────────────────────────────────────────────────────
+	// ── Step 7: Indexes ───────────────────────────────────────────────────────
 	console.log('🔍 Creating indexes...');
 	const indexes = [
 		`CREATE INDEX idx_dist_code    ON distribution(code)`,
@@ -742,16 +723,7 @@ async function main() {
 	}
 	console.log(`   ${indexes.length} indexes created ✓\n`);
 
-	// ── Step 9: FTS index ─────────────────────────────────────────────────────
-	console.log('📝 Building FTS indexes...');
-	await run(
-		conn,
-		`PRAGMA create_fts_index('species', 'wcfp_id', 'taxon_name', 'family', 'genus', 'authors')`
-	);
-	await run(conn, `PRAGMA create_fts_index('taxonomy_nodes', 'node_id', 'name', 'authors')`);
-	console.log('   FTS indexes on species and taxonomy_nodes ✓\n');
-
-	// ── Step 10: Build-time verification ─────────────────────────────────────
+	// ── Step 8: Build-time verification ─────────────────────────────────────
 	//
 	// The check that matters: every area's computed count must equal the figure published in
 	// the paper. Comparing region_stats against distribution instead — as this step used to —

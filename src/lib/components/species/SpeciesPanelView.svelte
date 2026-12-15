@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { Inbox, X } from 'lucide-svelte';
+	import { ChevronDown, ChevronUp, Inbox, X } from 'lucide-svelte';
 	import { buildTaxonomyTraitBadges } from '$lib/components/hierarchy';
 	import { TaxonomyBrowser } from '$lib/components/taxonomy-browser';
 	import { formatCount } from '$lib/utils/format';
@@ -10,7 +10,7 @@
 	import type { HierarchyEntryBadge } from '$lib/types/hierarchy';
 
 	// On desktop (≥768px) the panel is a sidebar — grow its width so the map
-	// reflows smoothly. On mobile it's a bottom sheet — slide up + fade.
+	// reflows smoothly. On mobile it takes the space under the map — slide up + fade.
 	function panelTransition(node: HTMLElement) {
 		const isDesktop =
 			typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
@@ -33,6 +33,10 @@
 	}
 
 	let { regionName, browserSource, onClose }: Props = $props();
+
+	/** Phones only: the panel covers the map instead of sitting under it. */
+	let expanded = $state(false);
+	let swipeFrom = 0;
 
 	let browserSummary = $state<TaxonomyBrowserSummary>({
 		totalSpeciesCount: 0,
@@ -84,25 +88,28 @@
 {/snippet}
 
 {#if regionName}
-	{#if onClose}
-		<button
-			type="button"
-			class="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm md:hidden"
-			onclick={onClose}
-			transition:fade={{ duration: 150 }}
-			aria-label="Close panel"
-		></button>
-	{/if}
-
 	<section
-		class="fixed inset-x-0 bottom-0 z-50 flex h-[72dvh] max-h-[92dvh] flex-col rounded-t-2xl border border-slate-200 bg-white shadow-2xl md:relative md:inset-auto md:z-auto md:h-full md:w-[26rem] md:max-w-[42vw] md:rounded-none md:border-0 md:border-r md:border-slate-200 md:shadow-none"
+		class="flex min-h-0 flex-1 flex-col border-slate-200 bg-white max-md:border-t md:relative md:h-full md:w-[26rem] md:max-w-[42vw] md:flex-none md:border-r {expanded
+			? 'max-md:absolute max-md:inset-0 max-md:z-20'
+			: ''}"
 		role="complementary"
 		aria-label="Species panel"
 		transition:panelTransition
 	>
 		<div class="shrink-0 border-b border-slate-200 bg-white">
-			<div class="flex items-baseline justify-between gap-3 px-4 py-2.5">
-				<h2 class="min-w-0 flex-1 truncate text-base font-semibold text-slate-900">
+			<!-- The map stays in view above the list, so another region is one tap away. The arrow, or
+			     a swipe on this bar, trades the map for a full-height list and back. -->
+			<div
+				class="flex items-baseline justify-between gap-3 px-4 py-2.5 max-md:touch-none max-md:gap-0 max-md:py-0 max-md:pr-0"
+				ontouchstart={(event) => (swipeFrom = event.touches[0].clientY)}
+				ontouchend={(event) => {
+					const moved = event.changedTouches[0].clientY - swipeFrom;
+					if (Math.abs(moved) > 24) expanded = moved < 0;
+				}}
+			>
+				<h2
+					class="min-w-0 flex-1 truncate text-base font-semibold text-slate-900 max-md:self-center"
+				>
 					{regionName}
 					{#if totalSpeciesCount > 0}
 						<span class="ml-1 text-sm font-normal text-slate-500">
@@ -117,14 +124,27 @@
 					{/if}
 				</h2>
 
+				<button
+					type="button"
+					onclick={() => (expanded = !expanded)}
+					class="flex size-12 shrink-0 items-center justify-center text-slate-500 md:hidden"
+					aria-label={expanded ? 'Show the map' : 'Expand the list'}
+				>
+					{#if expanded}
+						<ChevronDown class="size-5" />
+					{:else}
+						<ChevronUp class="size-5" />
+					{/if}
+				</button>
+
 				{#if onClose}
 					<button
 						type="button"
 						onclick={onClose}
-						class="-mr-1 shrink-0 self-center rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+						class="-mr-1 shrink-0 self-center rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 max-md:mr-0 max-md:flex max-md:size-12 max-md:items-center max-md:justify-center"
 						aria-label="Close panel"
 					>
-						<X class="h-4 w-4" />
+						<X class="h-4 w-4 max-md:size-5" />
 					</button>
 				{/if}
 			</div>

@@ -7,6 +7,7 @@
 	} from '$lib/components/hierarchy';
 	import TaxonSchedaDialog from '$lib/components/taxon/TaxonSchedaDialog.svelte';
 	import type { SchedaView } from '$lib/components/taxon/TaxonScheda.svelte';
+	import { formatCount } from '$lib/utils/format';
 	import type { HierarchyEntryBadge, HierarchyEntryModel } from '$lib/types/hierarchy';
 	import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '$lib/types/taxonomy';
 
@@ -110,7 +111,7 @@
 			title: node.name,
 			subtitle: node.authors,
 			subtitleDisplay: node.authors ? 'inline' : undefined,
-			count: hasKids ? node.childCount : undefined,
+			count: hasKids ? formatCount(node.count) : undefined,
 			badges,
 			selected,
 			expandable: hasKids,

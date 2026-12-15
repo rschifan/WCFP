@@ -94,6 +94,8 @@ export interface TaxonomyNodeNormalized {
 	hasDistribution?: boolean;
 	distributionAreaCount?: number;
 	traits?: TaxonomyTraitEntry;
+	/** The species' name, on a genus that holds exactly one. */
+	onlySpecies?: string;
 	/**
 	 * Depth of this node in the tree, starting at 0 for the root.
 	 * Used for efficient rank inference without recomputing depth.
@@ -143,12 +145,17 @@ export interface TaxonomyBootstrapPayload {
 	rootId: string;
 	startFromId: string;
 	expandedIds: string[];
+	/** Most common first. */
 	availableLifeforms: string[];
 	nodes: TaxonomyNodeNormalized[];
 }
 
 export interface TaxonomyChildrenPayload {
 	parentId: string;
+	nodes: TaxonomyNodeNormalized[];
+}
+
+export interface TaxonomyFamiliesPayload {
 	nodes: TaxonomyNodeNormalized[];
 }
 

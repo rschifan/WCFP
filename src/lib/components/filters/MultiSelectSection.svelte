@@ -26,14 +26,14 @@
 <div>
 	<label
 		for={section.selectId}
-		class="text-[11px] font-semibold tracking-wide text-slate-500 uppercase"
+		class="text-[11px] font-semibold tracking-wide text-slate-500 uppercase max-md:text-xs"
 	>
 		{section.title}
 	</label>
 	<select
 		id={section.selectId}
 		multiple
-		class="app-input-accent mt-1.5 w-full rounded-sm border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"
+		class="app-input-accent mt-1.5 w-full rounded-sm border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 max-md:min-h-11 max-md:text-[16px]"
 		style="height: auto; max-height: 68px;"
 		onchange={handleChange}
 	>
@@ -49,7 +49,7 @@
 				<button
 					type="button"
 					onclick={() => remove(option.id)}
-					class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200"
+					class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200 max-md:min-h-11 max-md:px-4 max-md:text-sm"
 					aria-label="Remove {option.label} filter"
 				>
 					{option.label}
@@ -59,6 +59,6 @@
 		</div>
 	{/if}
 	{#if section.helpText}
-		<p class="mt-1 text-[11px] text-slate-400">{section.helpText}</p>
+		<p class="mt-1 text-[11px] text-slate-400 max-md:hidden">{section.helpText}</p>
 	{/if}
 </div>

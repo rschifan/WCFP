@@ -33,6 +33,13 @@
 		return href === '/' ? path === target : path === target || path.startsWith(`${target}/`);
 	}
 
+	interface Props {
+		/** Names the page in the bar on phones, where a title block of its own costs too much. */
+		title?: string;
+	}
+
+	let { title }: Props = $props();
+
 	let drawerOpen = $state(false);
 
 	const animBackdrop =
@@ -52,7 +59,7 @@
 	const drawerNavLink = { active: 'bg-surface-200 font-semibold', idle: 'hover:bg-surface-100' };
 </script>
 
-<AppBar class="bg-surface-900 text-surface-50">
+<AppBar class="bg-surface-900 text-surface-50 max-md:px-1 max-md:py-1">
 	<AppBar.Toolbar class="grid-cols-[auto_1fr_auto]">
 		<AppBar.Lead>
 			<Dialog open={drawerOpen} onOpenChange={(details) => (drawerOpen = details.open)}>
@@ -63,7 +70,7 @@
 					<Dialog.Backdrop class="fixed inset-0 z-50 bg-surface-50-950/50 {animBackdrop}" />
 					<Dialog.Positioner class="fixed inset-0 z-50 flex justify-start">
 						<Dialog.Content
-							class="h-screen w-sm space-y-4 card bg-surface-100-900 p-4 shadow-xl {animModal}"
+							class="h-dvh w-sm space-y-4 card bg-surface-100-900 p-4 shadow-xl {animModal}"
 						>
 							<header class="flex items-center justify-between">
 								<Dialog.Title class="text-2xl font-bold">Menu</Dialog.Title>
@@ -94,10 +101,15 @@
 		</AppBar.Lead>
 		<AppBar.Headline>
 			{@const homeHref = resolve('/')}
+			{#if title}
+				<span class="truncate text-lg font-semibold md:hidden">{title}</span>
+			{/if}
 			<a
 				href={homeHref}
 				data-sveltekit-preload-data="hover"
-				class="text-2xl font-semibold transition-opacity hover:opacity-80"
+				class="text-2xl font-semibold transition-opacity hover:opacity-80 {title
+					? 'max-md:hidden'
+					: ''}"
 			>
 				<span class="md:hidden">WCFP</span>
 				<span class="hidden md:inline">World Checklist of Food Plants</span>

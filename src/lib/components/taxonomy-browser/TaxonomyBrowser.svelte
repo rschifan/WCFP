@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import TaxonomySearchFilterBar from '$lib/components/map/TaxonomySearchFilterBar.svelte';
@@ -7,13 +8,18 @@
 	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
 	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
 	import { formatCount } from '$lib/utils/format';
+	import { isPhone } from '$lib/utils/viewport';
+	import { serializeTaxonomyBrowserQuery } from '$lib/types/taxonomy-browser';
 	import { createTaxonomyBrowserController } from './controller';
+	import PhoneTaxonomyList from './PhoneTaxonomyList.svelte';
 
 	interface Props {
 		/** False inside a region, where the geographic filter is a no-op. */
 		showGeographicFilter?: boolean;
 		source: TaxonomyBrowserSource;
 		selectedNodeId?: string;
+		/** Search text to start from, as a link into the checklist carries it. */
+		initialQuery?: string;
 		searchPlaceholder?: string;
 		showStartNode?: boolean;
 		emptyMessage?: string;
@@ -28,6 +34,7 @@
 		showGeographicFilter = true,
 		source,
 		selectedNodeId,
+		initialQuery = '',
 		searchPlaceholder = 'Search',
 		showStartNode = true,
 		emptyMessage = 'No matching taxonomy nodes found.',
@@ -49,6 +56,7 @@
 	const startFromIdStore = fromStore(controller.startFromId);
 	const filtersStore = fromStore(controller.filters);
 	const searchQueryStore = fromStore(controller.searchInput.query);
+	const debouncedQueryStore = fromStore(controller.searchInput.debouncedQuery);
 	const searchStatusStore = fromStore(controller.searchStatus);
 	const searchErrorStore = fromStore(controller.searchError);
 	const activeExpandedIdsStore = fromStore(controller.activeExpandedIds);
@@ -72,9 +80,22 @@
 	const truncatedTotal = $derived(truncatedTotalStore.current);
 	const childrenError = $derived(childrenErrorStore.current);
 	const summary = $derived(summaryStore.current);
+	const debouncedQuery = $derived(debouncedQueryStore.current);
+	const speciesOnly = $derived(
+		filters.geographicOnly || filters.lifeforms.size > 0 || filters.uses.size > 0
+	);
+	/** Null while the number is not known yet. */
+	const resultCount = $derived(
+		bootstrapState.status !== 'success' || searchStatus === 'loading' || searchStatus === 'error'
+			? null
+			: (truncatedTotal ?? summary.visibleSpeciesCount)
+	);
 
 	$effect(() => {
 		void controller.initialize(source);
+		untrack(() => {
+			if (initialQuery) controller.searchInput.setQuery(initialQuery);
+		});
 	});
 
 	$effect(() => {
@@ -104,7 +125,8 @@
 	     the bar with it would throw away its expanded/collapsed state mid-interaction. -->
 	{#if bootstrapState.status !== 'error'}
 		<TaxonomySearchFilterBar
-			{searchPlaceholder}
+			searchPlaceholder={isPhone.current ? 'Scientific name' : searchPlaceholder}
+			{resultCount}
 			{searchQuery}
 			onSearchChange={controller.searchInput.setQuery}
 			onClearSearch={controller.searchInput.clear}
@@ -166,19 +188,31 @@
 				</p>
 			{/if}
 			<div class="min-h-0 flex-1 overflow-hidden">
-				<TaxonomyList
-					data={activeData}
-					{startFromId}
-					{showStartNode}
-					expandedIds={activeExpandedIds}
-					loadingNodeIds={activeLoadingNodeIds}
-					onToggleExpanded={controller.toggleExpanded}
-					{onNodeSelect}
-					{isNodeClickable}
-					{selectedNodeId}
-					{getNodeBadges}
-					highlightQuery={searchQuery}
-				/>
+				{#if isPhone.current}
+					<PhoneTaxonomyList
+						{source}
+						data={activeData}
+						{startFromId}
+						searchActive={summary.hasActiveQuery}
+						searchText={debouncedQuery}
+						{speciesOnly}
+						searchKey={serializeTaxonomyBrowserQuery({ q: debouncedQuery, filters })}
+					/>
+				{:else}
+					<TaxonomyList
+						data={activeData}
+						{startFromId}
+						{showStartNode}
+						expandedIds={activeExpandedIds}
+						loadingNodeIds={activeLoadingNodeIds}
+						onToggleExpanded={controller.toggleExpanded}
+						{onNodeSelect}
+						{isNodeClickable}
+						{selectedNodeId}
+						{getNodeBadges}
+						highlightQuery={searchQuery}
+					/>
+				{/if}
 			</div>
 		{/if}
 	{/if}

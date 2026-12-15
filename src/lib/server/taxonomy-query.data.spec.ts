@@ -3,8 +3,17 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { borrowConnection, releaseConnection } from './database';
 import { getDistributionForRank } from './queries';
-import { assertRegionExists, queryRegionTaxonomy } from './region-taxonomy';
-import { queryTaxonomy } from './taxonomy-bootstrap';
+import {
+	assertRegionExists,
+	getRegionTaxonomyChildren,
+	queryRegionTaxonomy
+} from './region-taxonomy';
+import {
+	getTaxonomyBootstrap,
+	getTaxonomyChildren,
+	getTaxonomyFamilies,
+	queryTaxonomy
+} from './taxonomy-bootstrap';
 
 /**
  * A query that matches more than the server will return must say so. It once returned the first
@@ -117,5 +126,52 @@ describe.runIf(HAS_RUNTIME_DATA)('taxonomy node scoping', () => {
 
 		await expect(assertRegionExists('ITA')).resolves.toBeUndefined();
 		await expect(assertRegionExists('ZZZ')).rejects.toMatchObject({ status: 404 });
+	});
+});
+
+describe.runIf(HAS_RUNTIME_DATA)('taxonomy lists for phones', () => {
+	it('lists every family, largest first', async () => {
+		expect.assertions(2);
+
+		const { nodes } = await getTaxonomyFamilies();
+
+		expect(nodes.length).toBeGreaterThan(400);
+		expect(nodes.every((node, i) => i === 0 || node.count <= nodes[i - 1].count)).toBe(true);
+	});
+
+	it('names the species of a genus that holds exactly one, and no other', async () => {
+		expect.assertions(6);
+
+		const fabaceae = (await getTaxonomyFamilies()).nodes.find((node) => node.name === 'Fabaceae');
+		const lists = [
+			(await getTaxonomyChildren(fabaceae!.id)).nodes,
+			(await getRegionTaxonomyChildren('ITA', 'region-root/family/Fabaceae')).nodes,
+			(await getRegionTaxonomyChildren('ITA', 'region-root/family/Fabaceae', 'native')).nodes
+		];
+
+		for (const genera of lists) {
+			expect(genera.length).toBeGreaterThan(5);
+			expect(genera.filter((genus) => Boolean(genus.onlySpecies) !== (genus.count === 1))).toEqual(
+				[]
+			);
+		}
+	});
+
+	it('offers life forms most common first', async () => {
+		expect.assertions(1);
+
+		expect((await getTaxonomyBootstrap()).availableLifeforms.slice(0, 2)).toEqual([
+			'tree',
+			'shrub or tree'
+		]);
+	});
+
+	it('cuts a broad search at its weakest matches, not at names that start with the text', async () => {
+		expect.assertions(2);
+
+		const payload = await queryTaxonomy({ q: 'ol' });
+
+		expect(payload.truncated).toBe(true);
+		expect(payload.nodes.map((node) => node.name)).toContain('Olea europaea');
 	});
 });

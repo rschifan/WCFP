@@ -7,12 +7,19 @@
 	import type { FeatureCollection } from 'geojson';
 	import TopBar from '$lib/components/layout/TopBar.svelte';
 	import Footer from '$lib/components/layout/Footer.svelte';
-	import { ChoroplethMap, MapModeBar, RegionSearchBox, type MapMode } from '$lib/components/map';
+	import {
+		AreaList,
+		ChoroplethMap,
+		MapModeBar,
+		RegionSearchBox,
+		type MapMode
+	} from '$lib/components/map';
 	import {
 		regionCodeOf,
 		regionGeometryStore,
 		type RegionFeatureCollection
 	} from '$lib/stores/region-geometry';
+	import { isPhone } from '$lib/utils/viewport';
 	import { resetOccurrenceFilter, setOccurrenceFacets } from '$lib/stores/occurrence-filter';
 
 	interface Props {
@@ -147,14 +154,14 @@
 	onDestroy(resetOccurrenceFilter);
 </script>
 
-<div class="flex h-screen w-screen flex-col overflow-hidden">
+<div class="flex h-dvh w-screen flex-col overflow-hidden">
 	<header class="shrink-0">
-		<TopBar />
+		<TopBar title="Food plants worldwide" />
 	</header>
 
-	<section class="shrink-0 border-b border-slate-200 bg-white px-6 py-4">
+	<section class="shrink-0 border-b border-slate-200 bg-white px-6 py-4 max-md:px-3 max-md:py-1.5">
 		<div class="flex flex-wrap items-center justify-between gap-4">
-			<div class="min-w-0">
+			<div class="min-w-0 max-md:sr-only">
 				<h1 class="truncate text-xl font-semibold text-slate-900">Food plants worldwide</h1>
 				<p class="mt-0.5 text-sm text-slate-500">
 					Distribution of edible plant taxa across {geoJSON?.features.length ?? 367} botanical regions.
@@ -164,11 +171,17 @@
 		</div>
 	</section>
 
-	<main class="flex min-h-0 flex-1 overflow-hidden bg-slate-100 md:flex-row-reverse">
+	<main
+		class="relative flex min-h-0 flex-1 overflow-hidden bg-slate-100 max-md:flex-col md:flex-row-reverse"
+	>
 		<!-- The bar belongs to the map, so it spans the map column only — not the panel beside it. -->
-		<div class="flex h-full min-w-0 flex-1 flex-col">
+		<div
+			class="flex h-full min-w-0 flex-1 flex-col max-md:h-auto {selectedRegion
+				? 'max-md:flex-none'
+				: 'max-md:min-h-0'}"
+		>
 			<MapModeBar value={mapMode} onChange={(next) => (mapMode = next)} loading={loadingCounts} />
-			<div class="relative min-h-0 flex-1">
+			<div class="relative min-h-0 flex-1 max-md:flex-none">
 				{#if geoJSON}
 					<ChoroplethMap
 						geoJSON={geoJSON as FeatureCollection}
@@ -183,15 +196,24 @@
 						zeroIsData={paintedMode === 'pct'}
 						classification={paintedMode === 'pct' ? 'quantile' : 'continuous'}
 						legendPosition="bottom-left"
+						focusSelected={isPhone.current}
 					/>
 				{/if}
 			</div>
+			{#if isPhone.current && geoJSON && !selectedRegion}
+				<AreaList
+					{geoJSON}
+					{distributionData}
+					{formatValue}
+					label={paintedMode === 'pct' ? 'Share of flora' : 'Taxa'}
+				/>
+			{/if}
 		</div>
 
 		{@render children()}
 	</main>
 
-	<div class="shrink-0">
+	<div class="shrink-0 max-md:hidden">
 		<Footer />
 	</div>
 </div>

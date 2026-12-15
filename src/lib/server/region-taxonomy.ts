@@ -158,6 +158,7 @@ function createGenusNode(row: RegionTaxonomyGenusRow): TaxonomyNodeNormalized {
 		parentId: buildFamilyId(family),
 		path: buildGenusId(family, genus),
 		depth: 2,
+		...(row.only_species ? { onlySpecies: row.only_species } : {}),
 		hasDistribution: row.species_count > 0
 	};
 }

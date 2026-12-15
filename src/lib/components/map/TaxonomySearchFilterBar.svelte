@@ -27,10 +27,12 @@
 		searchStatus?: SearchStatus;
 		searchError?: string | null;
 		filters: TaxonomyFilters;
+		/** Most common first. */
 		availableLifeforms: string[];
 		onFilterChange: (filters: TaxonomyFilters) => void;
 		/** Only meaningful in the global view — see the note on geographySection below. */
 		showGeographicFilter?: boolean;
+		resultCount?: number | null;
 	}
 
 	let {
@@ -43,7 +45,8 @@
 		filters,
 		availableLifeforms,
 		onFilterChange,
-		showGeographicFilter = true
+		showGeographicFilter = true,
+		resultCount = null
 	}: Props = $props();
 
 	// Occurrence is a scope, not a row predicate: it reloads the region's tree so the counts on
@@ -154,7 +157,7 @@
 					icon: Globe,
 					selected: filters.geographicOnly,
 					title: 'Show only taxa that appear on the map',
-					ariaLabel: 'Show only taxa that appear on the map'
+					ariaLabel: 'Only taxa with a map'
 				}
 			],
 			onToggle: toggleGeographicOnly
@@ -202,6 +205,7 @@
 			activeFilterCount,
 			activeFilterChips,
 			onClearAll: activeFilterCount > 0 ? clearAll : undefined,
+			resultCount,
 			sections
 		})
 	);

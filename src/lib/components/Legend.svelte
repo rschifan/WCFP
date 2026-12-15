@@ -77,7 +77,9 @@
 	aria-label={title}
 	aria-describedby={subtitle ? subtitleId : undefined}
 >
-	<div class="flex items-center gap-4 rounded-xl bg-white px-3 py-3 shadow-xl">
+	<div
+		class="flex flex-col gap-2 rounded-xl bg-white px-3 py-3 shadow-xl sm:flex-row sm:items-center sm:gap-4"
+	>
 		<!-- Swatch legends label themselves, so the heading is dropped rather than repeated. -->
 		{#if showTitle}
 			<div class="min-w-0">
@@ -105,12 +107,12 @@
 				</div>
 			{:else if steps}
 				<!-- Equal-count classes: the swatches are the scale, so no gradient and no midpoint. -->
-				<div class="flex w-72">
+				<div class="flex w-80 max-w-[calc(100vw-3.5rem)]">
 					{#each steps.palette as color, index (index)}
 						<div class="h-2 flex-1" style={`background-color: ${color};`}></div>
 					{/each}
 				</div>
-				<div class="flex w-72 text-[10px] text-slate-600">
+				<div class="flex w-80 max-w-[calc(100vw-3.5rem)] text-[10px] text-slate-600">
 					<!-- One cell per swatch, each labelled with its own upper bound, so every number sits
 					     under the edge it names; the minimum hangs off the left edge of the first. -->
 					{#each [...steps.breaks, max] as value, index (index)}

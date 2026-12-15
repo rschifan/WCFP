@@ -20,6 +20,7 @@
 	import { APP_MAP_PALETTE } from '$lib/constants/palette';
 	import { getSourceCitation, getSourceLinkLabel } from '$lib/utils/species/source-link';
 	import { formatCount } from '$lib/utils/format';
+	import { isPhone } from '$lib/utils/viewport';
 	import type { Species } from '$lib/types/species';
 	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
 	import type { FeatureCollection } from 'geojson';
@@ -50,7 +51,7 @@
 		/** Absolute or root-relative URL for the copy-link control. Omitted for higher taxa. */
 		permalink?: string | null;
 		titleId: string;
-		/** Where a family or genus in the header leads. Plain text without it. */
+		/** Where a family or genus in the header leads, on phones. Plain text without it. */
 		groupHref?: (name: string) => string;
 	}
 
@@ -222,7 +223,7 @@
 		{/if}
 
 		<div
-			class="aspect-[1000/620] max-h-[45dvh] w-full overflow-hidden rounded-container border border-surface-200-800"
+			class="aspect-[1000/620] max-h-[45dvh] w-full overflow-hidden rounded-container border border-surface-200-800 max-md:aspect-auto max-md:max-h-none"
 		>
 			<!-- The map skips null geometries; only the geojson type insists they cannot occur. -->
 			<TaxonomyDistributionMap
@@ -303,7 +304,7 @@
 			>
 				{#each facts as fact (fact.label)}
 					<div
-						class="flex flex-col gap-0.5 py-2.5 max-md:py-1.5 md:flex-row md:items-baseline md:gap-4 {fact.class ??
+						class="flex flex-col gap-0.5 py-2.5 md:flex-row md:items-baseline md:gap-4 max-md:py-1.5 {fact.class ??
 							''}"
 					>
 						<dt class="text-xs text-surface-600-400 md:w-40 md:shrink-0">{fact.label}</dt>
@@ -364,13 +365,9 @@
 							aria-hidden="true"
 						/>
 					{/if}
-					{#if near && groupHref}
+					{#if near && groupHref && isPhone.current}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- the host resolves it -->
-						<a
-							href={groupHref(rank)}
-							class="text-surface-700-300 hover:underline max-md:py-3 max-md:text-sm max-md:underline"
-							>{rank}</a
-						>
+						<a href={groupHref(rank)} class="py-3 text-sm text-surface-700-300 underline">{rank}</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{:else}
 						<span class={near ? 'text-surface-700-300 max-md:text-sm' : 'max-md:hidden'}
@@ -436,8 +433,10 @@
 			class="mt-4 flex min-h-0 flex-1 flex-col"
 		>
 			<Tabs.List class="shrink-0">
-				<Tabs.Trigger value="overview">Overview</Tabs.Trigger>
-				<Tabs.Trigger value="distribution">Geographical distribution</Tabs.Trigger>
+				<Tabs.Trigger value="overview" class="max-md:px-2">Overview</Tabs.Trigger>
+				<Tabs.Trigger value="distribution" class="max-md:px-2"
+					>Geographical distribution</Tabs.Trigger
+				>
 				<Tabs.Indicator />
 			</Tabs.List>
 			<!--

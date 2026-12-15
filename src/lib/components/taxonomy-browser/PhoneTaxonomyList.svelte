@@ -7,7 +7,7 @@
 	 * screen. A search shows its matches as one ranked list instead of a pruned tree.
 	 */
 	import { tick, untrack } from 'svelte';
-	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
+	import { ChevronLeft, ChevronRight, Globe } from 'lucide-svelte';
 	import TaxonSchedaDialog from '$lib/components/taxon/TaxonSchedaDialog.svelte';
 	import type { TaxonomyBrowserSource } from '$lib/types/taxonomy-browser';
 	import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '$lib/types/taxonomy';
@@ -20,6 +20,9 @@
 		data: TaxonomyTreeIndex;
 		startFromId: string;
 		searchActive: boolean;
+		/** A search is on its way, so an empty list is not an answer yet. */
+		searching: boolean;
+		emptyMessage: string;
 		searchText: string;
 		/** Trait filters select species, so the groups they sit in are not results. */
 		speciesOnly: boolean;
@@ -27,8 +30,17 @@
 		searchKey: string;
 	}
 
-	let { source, data, startFromId, searchActive, searchText, speciesOnly, searchKey }: Props =
-		$props();
+	let {
+		source,
+		data,
+		startFromId,
+		searchActive,
+		searching,
+		emptyMessage,
+		searchText,
+		speciesOnly,
+		searchKey
+	}: Props = $props();
 
 	interface Level {
 		/** Null for the list of families. */
@@ -142,10 +154,24 @@
 		enter(node);
 	}
 
+	/** The source files a few families under two orders; those need their order to tell them apart. */
+	const repeatedFamilies = $derived.by(() => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this derivation
+		const seen = new Set<string>();
+		return new Set(
+			(families.rows ?? [])
+				.map((row) => row.name)
+				.filter((name) => seen.size === seen.add(name).size)
+		);
+	});
+
 	function describeGroup(node: TaxonomyNodeNormalized): string | null {
 		if (node.onlySpecies) return node.onlySpecies;
 		if (!searchActive || levels.length > 0) {
-			return choosesMode && mode === 'classification' && node.rank !== 'genus' ? node.rank : null;
+			if (choosesMode && mode === 'classification' && node.rank !== 'genus') return node.rank;
+			return level === families && repeatedFamilies.has(node.name)
+				? `in ${node.parentId?.split('/').at(-1)}`
+				: null;
 		}
 		const parent = node.parentId ? data.nodesById.get(node.parentId) : undefined;
 		const named = parent && parent.rank !== 'root' ? ` in ${parent.name}` : '';
@@ -155,7 +181,12 @@
 
 <div class="flex h-full flex-col overflow-hidden bg-white">
 	{#if level.node}
-		<div class="flex shrink-0 items-center gap-1 border-b border-slate-200 bg-slate-50 pr-4">
+		<div
+			class="flex shrink-0 items-center gap-1 border-b border-slate-200 bg-slate-50 {level.node
+				.hasDistribution
+				? ''
+				: 'pr-4'}"
+		>
 			<button
 				type="button"
 				onclick={back}
@@ -179,6 +210,16 @@
 						level.rows.reduce((sum, row) => sum + (row.rank === 'species' ? 1 : row.count), 0)
 					)}
 				</span>
+			{/if}
+			{#if level.node.hasDistribution}
+				<button
+					type="button"
+					onclick={(event) => level.node && openRecord(level.node, event.currentTarget)}
+					class="flex size-12 shrink-0 items-center justify-center text-slate-600"
+					aria-label="Map of {level.node.name}"
+				>
+					<Globe class="size-5" aria-hidden="true" />
+				</button>
 			{/if}
 		</div>
 	{:else if choosesMode}
@@ -217,8 +258,10 @@
 					Try again
 				</button>
 			</div>
-		{:else if !level.rows}
+		{:else if !level.rows || (level.rows.length === 0 && levels.length === 0 && searching)}
 			<p class="px-4 py-10 text-center text-sm text-slate-500" role="status">Loading…</p>
+		{:else if level.rows.length === 0}
+			<p class="px-4 py-10 text-center text-sm text-slate-500" role="status">{emptyMessage}</p>
 		{:else}
 			<ul class="divide-y divide-slate-100" aria-label={level.node?.name ?? 'Taxa'}>
 				{#each level.rows as node (node.id)}

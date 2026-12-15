@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { buildExpandedIds, finalizeProjectedNodes } from './taxonomy-projection.js';
 import { borrowConnection, releaseConnection, resetDatabase } from './database.js';
 import {
+	getRegionOnlySpeciesByGenus,
 	getRegionStats,
 	getStatusFacets,
 	getRegionTaxonomyAvailableLifeforms,
@@ -142,7 +143,10 @@ function createFamilyNode(row: RegionTaxonomyFamilyRow): TaxonomyNodeNormalized 
 	};
 }
 
-function createGenusNode(row: RegionTaxonomyGenusRow): TaxonomyNodeNormalized {
+function createGenusNode(
+	row: RegionTaxonomyGenusRow,
+	onlySpecies?: string
+): TaxonomyNodeNormalized {
 	const family = normalizeTaxonomyValue(row.family);
 	const genus = normalizeTaxonomyValue(row.genus);
 
@@ -158,7 +162,7 @@ function createGenusNode(row: RegionTaxonomyGenusRow): TaxonomyNodeNormalized {
 		parentId: buildFamilyId(family),
 		path: buildGenusId(family, genus),
 		depth: 2,
-		...(row.only_species ? { onlySpecies: row.only_species } : {}),
+		...(onlySpecies ? { onlySpecies } : {}),
 		hasDistribution: row.species_count > 0
 	};
 }
@@ -408,9 +412,10 @@ export async function getRegionTaxonomyChildren(
 				const genusRows = status
 					? await getRegionTaxonomyGenusRowsByStatus(conn, code, parent.family, status)
 					: await getRegionTaxonomyGenusRows(conn, code, parent.family);
+				const onlySpecies = await getRegionOnlySpeciesByGenus(conn, code, parent.family, status);
 				return {
 					parentId,
-					nodes: genusRows.map((row) => createGenusNode(row))
+					nodes: genusRows.map((row) => createGenusNode(row, onlySpecies.get(row.genus)))
 				};
 			}
 

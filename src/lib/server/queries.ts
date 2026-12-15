@@ -113,8 +113,6 @@ export interface RegionTaxonomyGenusRow {
 	family: string;
 	genus: string;
 	species_count: number;
-	/** The species' name, when the genus holds exactly one here. */
-	only_species?: string | null;
 }
 
 export interface SpeciesRow {
@@ -600,22 +598,37 @@ export async function getRegionTaxonomyGenusRows(
 ): Promise<RegionTaxonomyGenusRow[]> {
 	return query<RegionTaxonomyGenusRow>(
 		conn,
-		`SELECT g.family, g.genus, g.species_count, only_one.taxon_name AS only_species
-		 FROM region_genus_taxonomy g
-		 LEFT JOIN (
-			SELECT
-				COALESCE(NULLIF(TRIM(s.genus), ''), 'Unknown') AS genus,
-				ANY_VALUE(s.taxon_name) AS taxon_name
-			FROM distribution d
-			JOIN species s USING (wcfp_id)
-			WHERE d.code = ? AND COALESCE(NULLIF(TRIM(s.family), ''), 'Unknown') = ?
-			GROUP BY 1
-			HAVING COUNT(DISTINCT d.wcfp_id) = 1
-		 ) only_one ON only_one.genus = g.genus
-		 WHERE g.code = ? AND g.family = ?
-		 ORDER BY g.species_count DESC, g.genus`,
-		[code, family, code, family]
+		`SELECT family, genus, species_count
+		 FROM region_genus_taxonomy
+		 WHERE code = ? AND family = ?
+		 ORDER BY species_count DESC, genus`,
+		[code, family]
 	);
+}
+
+/** For the genera of a family that hold exactly one species in the region, that species' name. */
+export async function getRegionOnlySpeciesByGenus(
+	conn: Connection,
+	code: string,
+	family: string,
+	status?: OccurrenceStatus | null
+): Promise<Map<string, string>> {
+	const rows = await query<{ genus: string; taxon_name: string }>(
+		conn,
+		`SELECT
+			COALESCE(NULLIF(TRIM(s.genus), ''), 'Unknown') AS genus,
+			ANY_VALUE(s.taxon_name) AS taxon_name
+		 FROM distribution d
+		 JOIN species s USING (wcfp_id)
+		 WHERE d.code = ?
+		   AND COALESCE(NULLIF(TRIM(s.family), ''), 'Unknown') = ?
+		   ${status ? 'AND d.occurrence_status = ?' : ''}
+		 GROUP BY 1
+		 HAVING COUNT(DISTINCT d.wcfp_id) = 1`,
+		status ? [code, family, status] : [code, family]
+	);
+
+	return new Map(rows.map((row) => [row.genus, row.taxon_name]));
 }
 
 export async function getRegionTaxonomyGenusRowsByStatus(
@@ -629,8 +642,7 @@ export async function getRegionTaxonomyGenusRowsByStatus(
 		`SELECT
 			COALESCE(NULLIF(TRIM(s.family), ''), 'Unknown') AS family,
 			COALESCE(NULLIF(TRIM(s.genus), ''), 'Unknown') AS genus,
-			COUNT(DISTINCT d.wcfp_id) AS species_count,
-			CASE WHEN COUNT(DISTINCT d.wcfp_id) = 1 THEN ANY_VALUE(s.taxon_name) END AS only_species
+			COUNT(DISTINCT d.wcfp_id) AS species_count
 		 FROM distribution d
 		 JOIN species s USING (wcfp_id)
 		 WHERE d.code = ? AND d.occurrence_status = ?
@@ -743,6 +755,12 @@ export async function queryRegionTaxonomyMatchedSpecies(
 		}
 	}
 
+	// As in queryTaxonomyRows: the cut falls on the weakest matches.
+	if (searchQuery) {
+		const contains = likePattern(searchQuery);
+		queryParams.push(contains.slice(1), contains);
+	}
+
 	return splitTotal(
 		await query<SpeciesRow>(
 			conn,
@@ -752,7 +770,17 @@ export async function queryRegionTaxonomyMatchedSpecies(
 		 JOIN species s USING (wcfp_id)
 		 LEFT JOIN taxonomy_nodes n ON n.wcfp_id = s.wcfp_id AND n.rank = 'species'
 		 WHERE ${conditions.join(' AND ')}
-		 ORDER BY s.family, s.genus, s.taxon_name
+		 ORDER BY
+			${
+				searchQuery
+					? `CASE
+						WHEN LOWER(s.taxon_name) LIKE ? ESCAPE '\\' THEN 0
+						WHEN LOWER(s.taxon_name) LIKE ? ESCAPE '\\' THEN 1
+						ELSE 2
+					END,`
+					: ''
+			}
+			s.family, s.genus, s.taxon_name, s.wcfp_id
 		 LIMIT ${MATCH_LIMIT}`,
 			queryParams
 		)

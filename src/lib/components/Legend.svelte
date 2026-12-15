@@ -63,10 +63,16 @@
 		position === 'bottom-left'
 			? 'bottom-4 left-4 max-md:static'
 			: position === 'bottom'
-				? 'bottom-2'
+				? 'bottom-2 max-md:static'
 				: 'top-6'
 	);
-	const centerClass = $derived(position === 'bottom-left' ? '' : 'left-1/2 -translate-x-1/2');
+	const centerClass = $derived(
+		position === 'bottom-left'
+			? ''
+			: position === 'bottom'
+				? 'left-1/2 -translate-x-1/2 max-md:translate-x-0'
+				: 'left-1/2 -translate-x-1/2'
+	);
 	const fmt = $derived((value: number) =>
 		format ? format(value) : formatCountMaxDigits(value, 4)
 	);
@@ -82,9 +88,9 @@
 	aria-describedby={subtitle ? subtitleId : undefined}
 >
 	<div
-		class="flex flex-col gap-2 rounded-xl bg-white px-3 py-3 shadow-xl sm:flex-row sm:items-center sm:gap-4 {position ===
-		'bottom-left'
-			? 'max-md:gap-1.5 max-md:rounded-none max-md:px-4 max-md:py-2 max-md:shadow-none'
+		class="flex flex-col gap-2 rounded-xl bg-white px-3 py-3 shadow-xl sm:flex-row sm:items-center sm:gap-4 {position !==
+		'top'
+			? 'max-md:flex-col max-md:items-stretch max-md:gap-1.5 max-md:rounded-none max-md:px-4 max-md:py-2 max-md:shadow-none'
 			: ''}"
 	>
 		<!-- Swatch legends label themselves, so the heading is dropped rather than repeated. -->
@@ -132,7 +138,7 @@
 			{:else}
 				<div class="relative">
 					<div
-						class="h-2 w-60 {position === 'bottom-left' ? 'max-md:w-full' : ''}"
+						class="h-2 w-60 {position === 'top' ? '' : 'max-md:w-full'}"
 						style={gradientStyle}
 					></div>
 					<div class="absolute top-1/2 left-0 h-2 w-px -translate-y-1/2 bg-slate-800"></div>

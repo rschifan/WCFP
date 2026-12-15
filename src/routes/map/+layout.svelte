@@ -172,13 +172,11 @@
 	</section>
 
 	<main
-		class="relative flex min-h-0 flex-1 overflow-hidden bg-slate-100 max-md:flex-col md:flex-row-reverse"
+		class="relative flex min-h-0 flex-1 overflow-hidden bg-slate-100 md:flex-row-reverse max-md:flex-col max-md:landscape:flex-row"
 	>
 		<!-- The bar belongs to the map, so it spans the map column only — not the panel beside it. -->
 		<div
-			class="flex h-full min-w-0 flex-1 flex-col max-md:h-auto {selectedRegion
-				? 'max-md:flex-none'
-				: 'max-md:min-h-0'}"
+			class="flex h-full min-w-0 flex-1 flex-col max-md:h-auto max-md:flex-none max-md:landscape:w-1/2 max-md:landscape:overflow-y-auto max-md:landscape:bg-white"
 		>
 			<MapModeBar value={mapMode} onChange={(next) => (mapMode = next)} loading={loadingCounts} />
 			<div class="relative min-h-0 flex-1 max-md:flex-none">
@@ -200,15 +198,16 @@
 					/>
 				{/if}
 			</div>
-			{#if isPhone.current && geoJSON && !selectedRegion}
-				<AreaList
-					{geoJSON}
-					{distributionData}
-					{formatValue}
-					label={paintedMode === 'pct' ? 'Share of flora' : 'Taxa'}
-				/>
-			{/if}
 		</div>
+
+		{#if isPhone.current && geoJSON && !selectedRegion}
+			<AreaList
+				{geoJSON}
+				{distributionData}
+				{formatValue}
+				label={paintedMode === 'pct' ? 'Share of flora' : 'Taxa'}
+			/>
+		{/if}
 
 		{@render children()}
 	</main>

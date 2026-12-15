@@ -127,6 +127,40 @@ describe('the taxonomy on a phone', () => {
 		expect(rows()).toEqual(['Rosaceae', 'Rosa', 'Rosales', 'Rosa', 'Rosa']);
 	});
 
+	it('says so when a narrowed level has nothing left', async () => {
+		expect.assertions(1);
+		render(TaxonomyBrowser, {
+			source: createSource({ loadChildren: async (parentId) => ({ parentId, nodes: [] }) })
+		});
+
+		await page.getByRole('button', { name: /^Rosaceae/ }).click();
+		await expect.element(page.getByText('No matching taxonomy nodes found.')).toBeVisible();
+	});
+
+	it('tells families that share a name apart by their order', async () => {
+		expect.assertions(2);
+		const twin = {
+			...ROSACEAE,
+			id: 'Plantae/Poales/Rosaceae',
+			parentId: 'Plantae/Poales',
+			count: 1
+		};
+		render(TaxonomyBrowser, {
+			source: createSource({ loadFamilies: async () => ({ nodes: [ROSACEAE, twin, FAGACEAE] }) })
+		});
+
+		await expect.element(page.getByRole('button', { name: /^Rosaceae in Poales/ })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /^Fagaceae 1/ })).toBeVisible();
+	});
+
+	it('uses the phone layout on a phone held sideways', async () => {
+		expect.assertions(1);
+		await page.viewport(844, 390);
+		render(TaxonomyBrowser, { source: createSource() });
+
+		await expect.element(page.getByPlaceholder('Scientific name')).toBeVisible();
+	});
+
 	it('offers a retry when a list cannot be loaded', async () => {
 		expect.assertions(2);
 		const loadFamilies = vi
@@ -141,7 +175,7 @@ describe('the taxonomy on a phone', () => {
 	});
 
 	it('keeps the place in the list when a region is narrowed to one status', async () => {
-		expect.assertions(2);
+		expect.assertions(4);
 		const region = { key: 'ITA', loadFamilies: undefined };
 		const bootstrap = async () => ({
 			rootId: ROSALES.id,
@@ -165,6 +199,8 @@ describe('the taxonomy on a phone', () => {
 			})
 		});
 		await expect.element(page.getByRole('button', { name: /^Malus/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Back to Families' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /^Rosa / })).toBeVisible();
 	});
 
 	it('opens the filters as a sheet with the most common life forms as buttons', async () => {

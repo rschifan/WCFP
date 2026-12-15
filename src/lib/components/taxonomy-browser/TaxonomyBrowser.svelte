@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { page } from '$app/state';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import TaxonomySearchFilterBar from '$lib/components/map/TaxonomySearchFilterBar.svelte';
@@ -8,6 +9,7 @@
 	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
 	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
 	import { formatCount } from '$lib/utils/format';
+	import { rankMatches } from '$lib/utils/taxonomy/phone-list';
 	import { isPhone } from '$lib/utils/viewport';
 	import { serializeTaxonomyBrowserQuery } from '$lib/types/taxonomy-browser';
 	import { createTaxonomyBrowserController } from './controller';
@@ -84,11 +86,17 @@
 	const speciesOnly = $derived(
 		filters.geographicOnly || filters.lifeforms.size > 0 || filters.uses.size > 0
 	);
-	/** Null while the number is not known yet. */
+	/** Rows a phone lists for the current search. Null while the number is not known yet. */
 	const resultCount = $derived(
-		bootstrapState.status !== 'success' || searchStatus === 'loading' || searchStatus === 'error'
+		!activeData ||
+			bootstrapState.status !== 'success' ||
+			searchStatus === 'loading' ||
+			searchStatus === 'error'
 			? null
-			: (truncatedTotal ?? summary.visibleSpeciesCount)
+			: (truncatedTotal ??
+					(summary.hasActiveQuery
+						? rankMatches(activeData, debouncedQuery, speciesOnly).length
+						: summary.totalSpeciesCount))
 	);
 
 	$effect(() => {
@@ -96,6 +104,13 @@
 		untrack(() => {
 			if (initialQuery) controller.searchInput.setQuery(initialQuery);
 		});
+	});
+
+	// Each list owns the card it opens, so the two are not swapped while one is up: turning a tablet
+	// would otherwise close the card and leave its address behind.
+	let phoneList = $state(isPhone.current);
+	$effect(() => {
+		if (!page.state.scheda) phoneList = isPhone.current;
 	});
 
 	$effect(() => {
@@ -188,11 +203,13 @@
 				</p>
 			{/if}
 			<div class="min-h-0 flex-1 overflow-hidden">
-				{#if isPhone.current}
+				{#if phoneList}
 					<PhoneTaxonomyList
 						{source}
 						data={activeData}
 						{startFromId}
+						searching={searchStatus === 'loading'}
+						{emptyMessage}
 						searchActive={summary.hasActiveQuery}
 						searchText={debouncedQuery}
 						{speciesOnly}

@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { ChevronDown, ChevronUp, Inbox, X } from 'lucide-svelte';
 	import { buildTaxonomyTraitBadges } from '$lib/components/hierarchy';
 	import { TaxonomyBrowser } from '$lib/components/taxonomy-browser';
 	import { formatCount } from '$lib/utils/format';
+	import { isPhone } from '$lib/utils/viewport';
 	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
 	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
 	import type { HierarchyEntryBadge } from '$lib/types/hierarchy';
@@ -37,6 +39,16 @@
 	/** Phones only: the panel covers the map instead of sitting under it. */
 	let expanded = $state(false);
 	let swipeFrom = 0;
+
+	let headingEl = $state<HTMLElement | null>(null);
+
+	// On a phone the panel replaces the list its region was picked from, and focus with it.
+	$effect(() => {
+		if (!regionName || !isPhone.current) return;
+		void tick().then(() => {
+			if (document.activeElement === document.body) headingEl?.focus({ preventScroll: true });
+		});
+	});
 
 	let browserSummary = $state<TaxonomyBrowserSummary>({
 		totalSpeciesCount: 0,
@@ -89,7 +101,7 @@
 
 {#if regionName}
 	<section
-		class="flex min-h-0 flex-1 flex-col border-slate-200 bg-white max-md:border-t md:relative md:h-full md:w-[26rem] md:max-w-[42vw] md:flex-none md:border-r {expanded
+		class="flex min-h-0 flex-1 flex-col border-slate-200 bg-white md:relative md:h-full md:w-[26rem] md:max-w-[42vw] md:flex-none md:border-r max-md:border-t {expanded
 			? 'max-md:absolute max-md:inset-0 max-md:z-20'
 			: ''}"
 		role="complementary"
@@ -108,7 +120,9 @@
 				}}
 			>
 				<h2
-					class="min-w-0 flex-1 truncate text-base font-semibold text-slate-900 max-md:self-center"
+					bind:this={headingEl}
+					tabindex="-1"
+					class="min-w-0 flex-1 truncate text-base font-semibold text-slate-900 outline-none max-md:self-center"
 				>
 					{regionName}
 					{#if totalSpeciesCount > 0}

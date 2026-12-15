@@ -1,7 +1,11 @@
 import { MediaQuery } from 'svelte/reactivity';
 
 /**
- * Below Tailwind's `md`, the width at which the layout switches between phone and desktop. For
- * the few places where the two differ in structure; anything CSS can express uses `md:`.
+ * Where the phone layout applies: the `max-md` variant in `src/routes/layout.css`,
+ * and the two must change together. For the few places where the layouts differ in structure;
+ * anything CSS can express uses `md:`.
  */
-export const isPhone = new MediaQuery('not all and (min-width: 768px)', false);
+export const isPhone = new MediaQuery(
+	'(max-width: 767.98px) or ((max-width: 959.98px) and (max-height: 480.98px))',
+	false
+);

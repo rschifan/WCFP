@@ -1,8 +1,16 @@
+<script lang="ts" module>
+	// The list gives way to a region's panel and returns when that closes; these bring the reader
+	// back to the row they left from.
+	let lastScrollTop = 0;
+	let openedCode: string | null = null;
+</script>
+
 <script lang="ts">
 	/**
 	 * Every area as a list, highest value first. On a phone nearly all areas are too small to tap
 	 * on the world map, so this is the dependable way into one.
 	 */
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ChevronRight } from 'lucide-svelte';
 	import {
@@ -21,6 +29,17 @@
 
 	let { geoJSON, distributionData, formatValue, label }: Props = $props();
 
+	let sectionEl = $state<HTMLElement | null>(null);
+
+	onMount(() => {
+		sectionEl?.scrollTo(0, lastScrollTop);
+		if (!openedCode) return;
+		sectionEl
+			?.querySelector<HTMLElement>(`[data-code="${openedCode}"]`)
+			?.focus({ preventScroll: true });
+		openedCode = null;
+	});
+
 	const rows = $derived(
 		geoJSON.features
 			.flatMap(({ properties }) => {
@@ -37,6 +56,8 @@
 </script>
 
 <section
+	bind:this={sectionEl}
+	onscroll={(event) => (lastScrollTop = event.currentTarget.scrollTop)}
 	class="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-slate-200 bg-white"
 >
 	<h2
@@ -50,9 +71,11 @@
 			<li>
 				<a
 					href={resolve('/map/[region]', { region: row.code })}
+					data-code={row.code}
+					onclick={() => (openedCode = row.code)}
 					data-sveltekit-keepfocus
 					data-sveltekit-noscroll
-					class="flex min-h-12 items-center gap-3 px-4 text-base text-slate-900 active:bg-slate-100"
+					class="flex min-h-12 items-center gap-3 px-4 text-base text-slate-900 outline-offset-[-2px] active:bg-slate-100"
 				>
 					<span class="min-w-0 flex-1 truncate">{row.name}</span>
 					<span class="text-sm text-slate-600 tabular-nums">{formatValue(row.value)}</span>

@@ -23,7 +23,7 @@
 </script>
 
 <div
-	class="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 bg-white px-6 py-2 max-md:flex-nowrap max-md:justify-start max-md:gap-x-0.5 max-md:overflow-x-auto max-md:px-2 max-md:py-0.5"
+	class="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 bg-white px-6 py-2 max-md:shrink-0 max-md:flex-nowrap max-md:justify-start max-md:gap-x-0.5 max-md:overflow-x-auto max-md:px-2 max-md:py-0.5"
 	role="group"
 	aria-label="Colour the map by"
 	aria-busy={loading}

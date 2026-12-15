@@ -349,6 +349,25 @@
 	// Auto-fit / focus to bounds of regions
 	// ---------------------------------------------------------------------------
 
+	/**
+	 * Regions on the date line (Fiji, the Aleutians) have parts at both edges of the map, and a
+	 * frame around all of them is the whole world. For those, the largest part stands for the rest.
+	 */
+	function mainPart(feature: Feature): Feature {
+		const { pg } = computed;
+		const { geometry } = feature;
+		if (geometry?.type !== 'MultiPolygon') return feature;
+		const [[x0], [x1]] = pg.bounds(feature);
+		if (x1 - x0 < width / 2) return feature;
+
+		const parts: Feature[] = (geometry.coordinates as unknown[]).map((coordinates) => ({
+			type: 'Feature',
+			properties: feature.properties,
+			geometry: { type: 'Polygon', coordinates }
+		}));
+		return parts.reduce((a, b) => (pg.area(b) > pg.area(a) ? b : a));
+	}
+
 	/** Fit the viewport to the union of the given features' bounds. */
 	function fitToFeatures(
 		features: FeatureCollection['features'],
@@ -398,7 +417,7 @@
 			focusSelected && selectedRegion
 				? features.filter((feature) => regionCodeOf(feature.properties) === selectedRegion)
 				: [];
-		if (!fitToFeatures(focused, 0.5, FOCUS_MAX_ZOOM)) fitToFeatures(features);
+		if (!fitToFeatures(focused.map(mainPart), 0.5, FOCUS_MAX_ZOOM)) fitToFeatures(features);
 		mapReady = true;
 	});
 
@@ -494,7 +513,7 @@
 		: 'opacity-0'}"
 >
 	<div
-		class="relative h-full w-full overflow-hidden max-md:h-[min(62vw,40dvh)]"
+		class="relative h-full w-full overflow-hidden max-md:h-[min(62vw,40dvh)] max-md:landscape:h-[min(31vw,45dvh)]"
 		bind:this={containerEl}
 	>
 		<svg

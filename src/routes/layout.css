@@ -9,6 +9,15 @@
  */
 @custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
 
+/*
+ * A phone held sideways is as wide as a small tablet but far too short for the desktop layout, so
+ * `md` also asks for height. Wide, short desktop windows keep the desktop layout. `max-md`
+ * is spelled out because the production build mangles a `not` around the group. `isPhone` in
+ * `$lib/utils/viewport` is the same condition for scripts; the two must change together.
+ */
+@custom-variant md (@media (min-width: 960px) or ((min-width: 768px) and (min-height: 481px)));
+@custom-variant max-md (@media (max-width: 767.98px) or ((max-width: 959.98px) and (max-height: 480.98px)));
+
 /* Skeleton UI base styles + theme */
 @import '@skeletonlabs/skeleton';
 @import '@skeletonlabs/skeleton/themes/cerberus';

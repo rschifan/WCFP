@@ -166,6 +166,15 @@ describe.runIf(HAS_RUNTIME_DATA)('taxonomy lists for phones', () => {
 		]);
 	});
 
+	it('cuts a broad search inside a region the same way', async () => {
+		expect.assertions(2);
+
+		const payload = await queryRegionTaxonomy('CHC', { q: 'ro' });
+
+		expect(payload.truncated).toBe(true);
+		expect(payload.nodes.filter((node) => node.name.startsWith('Rosa ')).length).toBeGreaterThan(5);
+	});
+
 	it('cuts a broad search at its weakest matches, not at names that start with the text', async () => {
 		expect.assertions(2);
 

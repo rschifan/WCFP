@@ -172,6 +172,8 @@
 		onSelectRegion(result.code);
 		// On a phone the panel under the map names the area, and the next tap may pick another one.
 		query = isPhone.current ? '' : result.name;
+		// Puts the on-screen keyboard away; it would cover the panel.
+		if (isPhone.current) inputEl?.blur();
 		debounced = '';
 		open = false;
 	}

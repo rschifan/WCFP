@@ -232,7 +232,7 @@
 								copiedLabel="Citation copied"
 							/>
 						</div>
-						<p class="mt-2 text-sm leading-relaxed text-surface-800-200">
+						<p class="mt-2 text-sm leading-relaxed wrap-anywhere text-surface-800-200">
 							{WCFP_DATASET.citation}
 						</p>
 					</div>

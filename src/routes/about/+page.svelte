@@ -26,6 +26,13 @@
 
 	const summary = $derived(data.summary);
 
+	const PAGE_SECTIONS = [
+		{ id: 'download', label: 'Download' },
+		{ id: 'contents', label: 'What it records' },
+		{ id: 'guide', label: 'How to navigate' },
+		{ id: 'glossary', label: 'Glossary' },
+		{ id: 'team', label: 'Team' }
+	];
 	const SECTION = 'border-b border-surface-200-800 py-10';
 	const EYEBROW = 'text-sm font-semibold tracking-[0.18em] text-surface-600-400 uppercase';
 	const H2 = 'mt-3 text-3xl font-bold tracking-tight md:text-4xl';
@@ -147,13 +154,27 @@
 				</div>
 			</section>
 
+			<!-- The page runs to some fifteen phone screens, so phones get a way to skip through it. -->
+			<nav
+				aria-label="On this page"
+				class="flex flex-wrap gap-2 border-b border-surface-200-800 py-4 md:hidden"
+			>
+				{#each PAGE_SECTIONS as { id, label } (id)}
+					<a
+						href="#{id}"
+						class="inline-flex min-h-11 items-center rounded-full border border-surface-200-800 px-4 text-sm"
+						>{label}</a
+					>
+				{/each}
+			</nav>
+
 			<!--
 				The deposit, second on the page. The manuscript links here from four places and the data
 				is the reason most readers arrive, so it sits above the navigation guide rather than
 				below the glossary. Nothing is served from this site: figshare is the repository of
 				record and the DOI is the download.
 			-->
-			<section class={SECTION}>
+			<section id="download" class={SECTION}>
 				<p class={EYEBROW}>Data availability</p>
 				<h2 class={H2}>Download the dataset</h2>
 				<p class={LEAD}>
@@ -211,14 +232,14 @@
 								copiedLabel="Citation copied"
 							/>
 						</div>
-						<p class="mt-2 text-sm leading-relaxed text-surface-800-200">
+						<p class="mt-2 text-sm leading-relaxed wrap-anywhere text-surface-800-200">
 							{WCFP_DATASET.citation}
 						</p>
 					</div>
 				</div>
 			</section>
 
-			<section class={SECTION}>
+			<section id="contents" class={SECTION}>
 				<p class={EYEBROW}>Contents</p>
 				<h2 class={H2}>What the checklist records</h2>
 				<p class={LEAD}>
@@ -285,7 +306,7 @@
 				</div>
 			</section>
 
-			<section class={SECTION}>
+			<section id="guide" class={SECTION}>
 				<div class="lg:max-w-4xl">
 					<p class={EYEBROW}>Portal Guide</p>
 					<h2 class={H2}>How to navigate the portal</h2>
@@ -314,7 +335,7 @@
 				</div>
 			</section>
 
-			<section class={SECTION}>
+			<section id="glossary" class={SECTION}>
 				<InfoSections
 					title="Glossary and Data Notes"
 					intro="This guide explains the main categories, trait labels, and distribution notes used throughout the portal so that the checklist can be interpreted consistently."
@@ -324,7 +345,7 @@
 				/>
 			</section>
 
-			<section class="py-10">
+			<section id="team" class="py-10">
 				<div class="lg:max-w-4xl">
 					<p class={EYEBROW}>Contributors</p>
 					<h2 class={H2}>The team behind WCFP</h2>

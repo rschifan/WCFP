@@ -2,6 +2,7 @@ import { base } from '$app/paths';
 import type {
 	TaxonomyBootstrapPayload,
 	TaxonomyChildrenPayload,
+	TaxonomyFamiliesPayload,
 	TaxonomyQueryPayload
 } from '$lib/types/taxonomy';
 import type { TaxonomyBrowserQuery, TaxonomyBrowserSource } from '$lib/types/taxonomy-browser';
@@ -57,7 +58,11 @@ function createApiTaxonomySource(basePath: string, scopeQuery = ''): TaxonomyBro
 }
 
 export function createGlobalTaxonomySource(): TaxonomyBrowserSource {
-	return createApiTaxonomySource(`${base}/api/v1/taxonomy`);
+	const basePath = `${base}/api/v1/taxonomy`;
+	return {
+		...createApiTaxonomySource(basePath),
+		loadFamilies: (signal) => readApiData<TaxonomyFamiliesPayload>(`${basePath}/families`, signal)
+	};
 }
 
 /**

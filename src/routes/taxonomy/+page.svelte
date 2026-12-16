@@ -1,6 +1,7 @@
 <script lang="ts">
 	import TopBar from '$lib/components/layout/TopBar.svelte';
 	import Footer from '$lib/components/layout/Footer.svelte';
+	import { page } from '$app/state';
 	import { TaxonomyOverlayView } from '$lib/components/map';
 </script>
 
@@ -12,16 +13,19 @@
 	/>
 </svelte:head>
 
-<div class="flex h-screen w-screen flex-col overflow-hidden">
+<div class="flex h-dvh w-screen flex-col overflow-hidden">
 	<header class="shrink-0">
-		<TopBar />
+		<TopBar title="Taxonomy" />
 	</header>
 
 	<main class="relative min-h-0 flex-1 overflow-hidden">
-		<TaxonomyOverlayView class="h-full w-full" />
+		<TaxonomyOverlayView
+			initialQuery={page.url.searchParams.get('q') ?? ''}
+			class="h-full w-full"
+		/>
 	</main>
 
-	<div class="shrink-0">
+	<div class="shrink-0 max-md:hidden">
 		<Footer />
 	</div>
 </div>

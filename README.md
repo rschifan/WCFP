@@ -183,7 +183,7 @@ Read-only JSON under `/api/v1`, consumed by the pages:
 
 - `regions/geojson`, `regions/counts`, `regions/facets` - map geometry and per-region figures
 - `regions/[region]/taxonomy/bootstrap|children|query` - one region's tree
-- `taxonomy/bootstrap|children|query` - the whole checklist's tree
+- `taxonomy/bootstrap|children|families|query` - the whole checklist's tree
 - `species/[wcfpId]`, `distribution` - one record, and where a taxon occurs
 
 ## Source Data Files

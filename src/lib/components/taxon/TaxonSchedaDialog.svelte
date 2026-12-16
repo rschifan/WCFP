@@ -237,7 +237,7 @@
 				aria-labelledby={titleId}
 			>
 				<Dialog.CloseTrigger
-					class="absolute top-3 right-3 z-10 btn-icon preset-tonal sm:top-4 sm:right-4"
+					class="absolute top-3 right-3 z-10 btn-icon preset-tonal sm:top-4 sm:right-4 max-md:size-11 max-md:p-0"
 					aria-label="Close"
 				>
 					<X class="size-4" />

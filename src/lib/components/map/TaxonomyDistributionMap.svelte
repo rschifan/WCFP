@@ -164,10 +164,11 @@
 	}
 </script>
 
-<div class="relative h-full w-full overflow-hidden bg-white">
+<!-- As on the world map, the legend goes below on phones rather than over half the map. -->
+<div class="relative h-full w-full overflow-hidden bg-white max-md:h-auto">
 	<svg
 		viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
-		class="h-full w-full"
+		class="h-full w-full max-md:h-auto max-md:max-h-[45dvh]"
 		role="img"
 		aria-label="Taxonomy distribution map"
 	>

@@ -48,7 +48,8 @@ describe('SpeciesPanel shared search state', () => {
 	const genusId = `${familyId}/genus/hydrodictyon`;
 	let target: HTMLDivElement | null = null;
 
-	beforeEach(() => {
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
 		target = document.createElement('div');
 		document.body.appendChild(target);
 

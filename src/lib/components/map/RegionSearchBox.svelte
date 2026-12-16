@@ -4,6 +4,7 @@
 	import { Search, X, MapPin } from 'lucide-svelte';
 	import { loadRegionSearchData, regionSearchDataStore } from '$lib/stores/region-search-data';
 	import { regionGeometryStore } from '$lib/stores/region-geometry';
+	import { isPhone } from '$lib/utils/viewport';
 
 	interface Props {
 		onSelectRegion: (code: string) => void;
@@ -169,7 +170,10 @@
 
 	function selectResult(result: Result) {
 		onSelectRegion(result.code);
-		query = result.name;
+		// On a phone the panel under the map names the area, and the next tap may pick another one.
+		query = isPhone.current ? '' : result.name;
+		// Puts the on-screen keyboard away; it would cover the panel.
+		if (isPhone.current) inputEl?.blur();
 		debounced = '';
 		open = false;
 	}
@@ -229,7 +233,7 @@
 	}
 </script>
 
-<div class="pointer-events-auto relative w-72 sm:w-80">
+<div class="pointer-events-auto relative w-full md:w-80">
 	<div class="relative">
 		<Search
 			class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -249,13 +253,13 @@
 			aria-expanded={open && results.length > 0}
 			aria-controls={listboxId}
 			aria-activedescendant={activeDescendantId}
-			class="w-full rounded-md border border-slate-200 bg-white py-2 pr-9 pl-10 text-sm text-slate-900 shadow-lg shadow-slate-900/10 outline-none placeholder:text-slate-400 focus:border-slate-400"
+			class="w-full rounded-md border border-slate-200 bg-white py-2 pr-9 pl-10 text-sm text-slate-900 shadow-lg shadow-slate-900/10 outline-none placeholder:text-slate-400 focus:border-slate-400 max-md:min-h-11 max-md:text-[16px] max-md:shadow-none"
 		/>
 		{#if query}
 			<button
 				type="button"
 				onclick={clearInput}
-				class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+				class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 max-md:right-0 max-md:flex max-md:size-11 max-md:items-center max-md:justify-center"
 				aria-label="Clear search"
 			>
 				<X class="h-4 w-4" />
@@ -278,7 +282,7 @@
 						onmousedown={(e) => e.preventDefault()}
 						onclick={() => selectResult(result)}
 						onmouseenter={() => (activeIndex = idx)}
-						class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-100 {idx ===
+						class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-100 max-md:min-h-12 {idx ===
 						activeIndex
 							? 'bg-slate-100'
 							: ''}"

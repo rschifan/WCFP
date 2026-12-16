@@ -167,6 +167,8 @@ export interface TaxonomyNodeRow {
 	has_cwr: boolean;
 	lifeforms_json: string;
 	use_mask: number;
+	/** The species' name, on a genus that holds exactly one. */
+	only_species?: string | null;
 }
 
 export interface GeoFeatureRow {
@@ -262,6 +264,7 @@ export function mapTaxonomyNodeRow(
 		parentId: row.parent_id,
 		path: row.path,
 		depth: row.depth,
+		...(row.only_species ? { onlySpecies: row.only_species } : {}),
 		...(typeof row.wcfp_id === 'number' ? { wcfpId: row.wcfp_id } : {}),
 		...(row.authors ? { authors: row.authors } : {}),
 		...(row.has_distribution ? { hasDistribution: true } : {}),
@@ -536,19 +539,21 @@ export async function getStatusFacets(
 	);
 }
 
+/** Most common in the region first. */
 export async function getRegionTaxonomyAvailableLifeforms(
 	conn: Connection,
 	code: string
 ): Promise<string[]> {
 	const rows = await query<{ lifeform: string }>(
 		conn,
-		`SELECT DISTINCT s.lifeform AS lifeform
+		`SELECT s.lifeform AS lifeform
 		 FROM distribution d
 		 JOIN species s USING (wcfp_id)
 		 WHERE d.code = ?
 		   AND s.lifeform IS NOT NULL
 		   AND TRIM(s.lifeform) != ''
-		 ORDER BY s.lifeform`,
+		 GROUP BY s.lifeform
+		 ORDER BY COUNT(*) DESC, s.lifeform`,
 		[code]
 	);
 
@@ -599,6 +604,31 @@ export async function getRegionTaxonomyGenusRows(
 		 ORDER BY species_count DESC, genus`,
 		[code, family]
 	);
+}
+
+/** For the genera of a family that hold exactly one species in the region, that species' name. */
+export async function getRegionOnlySpeciesByGenus(
+	conn: Connection,
+	code: string,
+	family: string,
+	status?: OccurrenceStatus | null
+): Promise<Map<string, string>> {
+	const rows = await query<{ genus: string; taxon_name: string }>(
+		conn,
+		`SELECT
+			COALESCE(NULLIF(TRIM(s.genus), ''), 'Unknown') AS genus,
+			ANY_VALUE(s.taxon_name) AS taxon_name
+		 FROM distribution d
+		 JOIN species s USING (wcfp_id)
+		 WHERE d.code = ?
+		   AND COALESCE(NULLIF(TRIM(s.family), ''), 'Unknown') = ?
+		   ${status ? 'AND d.occurrence_status = ?' : ''}
+		 GROUP BY 1
+		 HAVING COUNT(DISTINCT d.wcfp_id) = 1`,
+		status ? [code, family, status] : [code, family]
+	);
+
+	return new Map(rows.map((row) => [row.genus, row.taxon_name]));
 }
 
 export async function getRegionTaxonomyGenusRowsByStatus(
@@ -725,6 +755,12 @@ export async function queryRegionTaxonomyMatchedSpecies(
 		}
 	}
 
+	// As in queryTaxonomyRows: the cut falls on the weakest matches.
+	if (searchQuery) {
+		const contains = likePattern(searchQuery);
+		queryParams.push(contains.slice(1), contains);
+	}
+
 	return splitTotal(
 		await query<SpeciesRow>(
 			conn,
@@ -734,7 +770,17 @@ export async function queryRegionTaxonomyMatchedSpecies(
 		 JOIN species s USING (wcfp_id)
 		 LEFT JOIN taxonomy_nodes n ON n.wcfp_id = s.wcfp_id AND n.rank = 'species'
 		 WHERE ${conditions.join(' AND ')}
-		 ORDER BY s.family, s.genus, s.taxon_name
+		 ORDER BY
+			${
+				searchQuery
+					? `CASE
+						WHEN LOWER(s.taxon_name) LIKE ? ESCAPE '\\' THEN 0
+						WHEN LOWER(s.taxon_name) LIKE ? ESCAPE '\\' THEN 1
+						ELSE 2
+					END,`
+					: ''
+			}
+			s.family, s.genus, s.taxon_name, s.wcfp_id
 		 LIMIT ${MATCH_LIMIT}`,
 			queryParams
 		)
@@ -843,13 +889,15 @@ export async function getSpeciesById(conn: Connection, wcfpId: number): Promise<
 	return rows[0] ? mapSpeciesRow(rows[0]) : null;
 }
 
+/** Most common first. */
 export async function getTaxonomyAvailableLifeforms(conn: Connection): Promise<string[]> {
 	const rows = await query<{ lifeform: string }>(
 		conn,
-		`SELECT DISTINCT lifeform
+		`SELECT lifeform
 		 FROM species
 		 WHERE lifeform IS NOT NULL AND TRIM(lifeform) != ''
-		 ORDER BY lifeform`
+		 GROUP BY lifeform
+		 ORDER BY COUNT(*) DESC, lifeform`
 	);
 
 	return rows.map((row) => row.lifeform);
@@ -918,6 +966,37 @@ export async function getTaxonomyChildrenRows(
 	return query<TaxonomyNodeRow>(
 		conn,
 		`SELECT
+			n.node_id,
+			n.parent_id,
+			n.path,
+			n.rank,
+			n.depth,
+			n.name,
+			n.name_lower,
+			n.count,
+			n.child_count,
+			n.wcfp_id,
+			n.authors,
+			n.has_distribution,
+			n.distribution_area_count,
+			n.has_cwr,
+			n.lifeforms_json,
+			n.use_mask,
+			only_one.name AS only_species
+		FROM taxonomy_nodes n
+		LEFT JOIN taxonomy_nodes only_one
+			ON only_one.parent_id = n.node_id AND n.rank = 'genus' AND n.child_count = 1
+		WHERE n.parent_id = ?
+		ORDER BY n.sort_key, n.name`,
+		[parentId]
+	);
+}
+
+/** Every family in the checklist, whatever it sits under, largest first. */
+export async function getTaxonomyFamilyRows(conn: Connection): Promise<TaxonomyNodeRow[]> {
+	return query<TaxonomyNodeRow>(
+		conn,
+		`SELECT
 			node_id,
 			parent_id,
 			path,
@@ -935,9 +1014,8 @@ export async function getTaxonomyChildrenRows(
 			lifeforms_json,
 			use_mask
 		FROM taxonomy_nodes
-		WHERE parent_id = ?
-		ORDER BY sort_key, name`,
-		[parentId]
+		WHERE rank = 'family'
+		ORDER BY count DESC, name, node_id`
 	);
 }
 
@@ -1013,12 +1091,28 @@ export async function queryTaxonomyRows(
 	}
 
 	// The order must be total: a LIMIT over an unordered set returns a different 500 each time.
+	// Names that start with the search text come first, then names that contain it, then author
+	// matches, so the cut falls on the weakest ones.
+	if (searchQuery) {
+		const contains = likePattern(searchQuery);
+		queryParams.push(contains.slice(1), contains);
+	}
 	ctes.push(`
 		matched AS (
 			SELECT c.node_id
 			FROM candidates c
 			JOIN taxonomy_nodes n ON n.node_id = c.node_id
-			ORDER BY n.depth, n.sort_key, n.node_id
+			ORDER BY
+				${
+					searchQuery
+						? `CASE
+							WHEN n.name_lower LIKE ? ESCAPE '\\' THEN 0
+							WHEN n.name_lower LIKE ? ESCAPE '\\' THEN 1
+							ELSE 2
+						END,`
+						: ''
+				}
+				n.depth, n.sort_key, n.node_id
 			LIMIT ${MATCH_LIMIT}
 		)
 	`);

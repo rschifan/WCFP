@@ -12,9 +12,10 @@
 
 	interface Props {
 		class?: string;
+		initialQuery?: string;
 	}
 
-	let { class: className = '' }: Props = $props();
+	let { class: className = '', initialQuery = '' }: Props = $props();
 
 	const taxonomySource = createGlobalTaxonomySource();
 
@@ -41,7 +42,7 @@
 </script>
 
 <div class="flex h-full w-full min-w-0 flex-col bg-white {className}">
-	<div class="border-b border-slate-200 px-4 py-4">
+	<div class="border-b border-slate-200 px-4 py-4 max-md:sr-only">
 		<h2 class="text-xl font-semibold text-slate-900">Browse Taxonomy</h2>
 		<p class="mt-1 text-sm text-slate-600">Select a taxon to view its geographic distribution.</p>
 	</div>
@@ -52,6 +53,7 @@
 			onNodeSelect={handleNodeClick}
 			{isNodeClickable}
 			{selectedNodeId}
+			{initialQuery}
 			{getNodeBadges}
 			class="h-full w-full"
 		/>

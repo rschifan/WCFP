@@ -17,7 +17,7 @@
 
 <button
 	type="button"
-	class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium transition-colors {option.label
+	class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium transition-colors max-md:min-h-11 max-md:gap-1.5 max-md:px-4 max-md:text-sm {option.label
 		? 'gap-1'
 		: 'justify-center'} {buttonClass}"
 	onclick={onClick}
@@ -31,5 +31,8 @@
 	{/if}
 	{#if option.label}
 		<span>{option.label}</span>
+	{:else if option.ariaLabel}
+		<!-- An icon alone is explained by its tooltip, which a phone does not show. -->
+		<span class="md:hidden">{option.ariaLabel}</span>
 	{/if}
 </button>

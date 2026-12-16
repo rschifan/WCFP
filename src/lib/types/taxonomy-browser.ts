@@ -2,6 +2,7 @@ import type { Readable } from 'svelte/store';
 import type {
 	TaxonomyBootstrapPayload,
 	TaxonomyChildrenPayload,
+	TaxonomyFamiliesPayload,
 	TaxonomyFilters,
 	TaxonomyNodeNormalized,
 	TaxonomyQueryPayload,
@@ -21,6 +22,8 @@ export interface TaxonomyBrowserSource {
 	scopeKey?: string;
 	loadBootstrap: (signal?: AbortSignal) => Promise<TaxonomyBootstrapPayload>;
 	loadChildren: (parentId: string, signal?: AbortSignal) => Promise<TaxonomyChildrenPayload>;
+	/** Absent where the tree already starts at families, as a region's does. */
+	loadFamilies?: (signal?: AbortSignal) => Promise<TaxonomyFamiliesPayload>;
 	query: (query: TaxonomyBrowserQuery, signal?: AbortSignal) => Promise<TaxonomyQueryPayload>;
 }
 

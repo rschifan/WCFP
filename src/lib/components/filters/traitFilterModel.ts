@@ -11,6 +11,7 @@ export interface TraitLifeformOption {
 interface BuildTraitFilterSectionsOptions {
 	selectedUses: ReadonlySet<SpeciesUseKey>;
 	selectedLifeforms: ReadonlySet<string>;
+	/** Most common first. */
 	lifeformOptions: TraitLifeformOption[];
 	lifeformSelectId: string;
 	onToggleUse: (useKey: SpeciesUseKey) => void;
@@ -23,6 +24,9 @@ interface BuildTraitFilterChipsOptions {
 	onRemoveUse: (useKey: SpeciesUseKey) => void;
 	onRemoveLifeform: (lifeform: string) => void;
 }
+
+/** The checklist has 337 life forms, but these few cover most of its taxa. */
+const COMMON_LIFEFORM_COUNT = 8;
 
 export function buildTraitFilterSections({
 	selectedUses,
@@ -50,15 +54,34 @@ export function buildTraitFilterSections({
 
 	if (lifeformOptions.length > 0) {
 		sections.push({
-			id: 'lifeform',
-			title: 'Lifeform',
-			kind: 'multi-select',
-			selectId: lifeformSelectId,
-			options: lifeformOptions.map(({ value, label }) => ({
+			id: 'common-lifeforms',
+			title: 'Most common life forms',
+			kind: 'multi-chip',
+			phoneOnly: true,
+			options: lifeformOptions.slice(0, COMMON_LIFEFORM_COUNT).map(({ value, label }) => ({
 				id: value,
 				label,
 				selected: selectedLifeforms.has(value)
 			})),
+			onToggle: (value) =>
+				onLifeformsChange(
+					selectedLifeforms.has(value)
+						? [...selectedLifeforms].filter((lifeform) => lifeform !== value)
+						: [...selectedLifeforms, value]
+				)
+		});
+		sections.push({
+			id: 'lifeform',
+			title: 'Lifeform',
+			kind: 'multi-select',
+			selectId: lifeformSelectId,
+			options: [...lifeformOptions]
+				.sort((a, b) => a.label.localeCompare(b.label))
+				.map(({ value, label }) => ({
+					id: value,
+					label,
+					selected: selectedLifeforms.has(value)
+				})),
 			helpText: 'Hold Ctrl/Cmd to select multiple',
 			onChange: onLifeformsChange
 		});

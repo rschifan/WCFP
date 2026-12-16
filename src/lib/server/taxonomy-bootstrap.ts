@@ -4,6 +4,7 @@ import {
 	getInitialTaxonomyRows,
 	getTaxonomyAvailableLifeforms,
 	getTaxonomyChildrenRows,
+	getTaxonomyFamilyRows,
 	getTaxonomyStartNodeId,
 	mapTaxonomyNodeRow,
 	MATCH_LIMIT,
@@ -12,6 +13,7 @@ import {
 import type {
 	TaxonomyBootstrapPayload,
 	TaxonomyChildrenPayload,
+	TaxonomyFamiliesPayload,
 	TaxonomyQueryPayload
 } from '$lib/types/taxonomy';
 import type { SpeciesUseKey } from '$lib/types/species';
@@ -173,6 +175,19 @@ export async function getTaxonomyChildren(parentId: string): Promise<TaxonomyChi
 
 	childrenInflight.set(parentId, promise);
 	return promise;
+}
+
+export async function getTaxonomyFamilies(): Promise<TaxonomyFamiliesPayload> {
+	return withTaxonomySchemaRecovery(async () => {
+		const conn = borrowConnection();
+
+		try {
+			const rows = await getTaxonomyFamilyRows(conn);
+			return { nodes: rows.map((row) => mapTaxonomyNodeRow(row)) };
+		} finally {
+			releaseConnection(conn);
+		}
+	});
 }
 
 export async function queryTaxonomy(params: {

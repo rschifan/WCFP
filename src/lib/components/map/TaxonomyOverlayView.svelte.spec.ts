@@ -195,7 +195,8 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 	let fetchMock: ReturnType<typeof vi.fn>;
 	let taxonomyQueryRequestCount = 0;
 
-	beforeEach(() => {
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
 		taxonomyQueryRequestCount = 0;
 		fetchMock = vi.fn(async (input) => {
 			const url = String(input);

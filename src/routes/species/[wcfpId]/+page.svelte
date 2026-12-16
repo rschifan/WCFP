@@ -89,7 +89,7 @@
 		-->
 		<a
 			href={resolve('/taxonomy')}
-			class="app-accent-text-hover mb-4 inline-flex items-center gap-1.5 text-sm text-surface-600-400"
+			class="app-accent-text-hover mb-4 inline-flex items-center gap-1.5 text-sm text-surface-600-400 max-md:mb-1 max-md:min-h-11"
 		>
 			<ArrowLeft class="size-4" aria-hidden="true" />
 			<span>Browse all taxa</span>
@@ -107,6 +107,7 @@
 				{distribution}
 				{view}
 				titleId="species-scheda-title"
+				groupHref={(name) => `${resolve('/taxonomy')}?q=${encodeURIComponent(name)}`}
 				permalink={resolve('/species/[wcfpId]', { wcfpId: String(data.species.wcfpId) })}
 				geoJSON={regionGeometry.current.geoJSON ?? data.regionsGeoJSON}
 				onViewChange={handleViewChange}

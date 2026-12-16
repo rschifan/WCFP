@@ -80,6 +80,8 @@
 		legendTitle?: string;
 		legendSubtitle?: string;
 		legendPosition?: 'top' | 'bottom' | 'bottom-left';
+		/** Frame the selected region instead of the world, for a map too small to show both. */
+		focusSelected?: boolean;
 	}
 
 	// ---------------------------------------------------------------------------
@@ -90,6 +92,8 @@
 	const LABEL_ZOOM_THRESHOLD = 4;
 	/** Number of classes when `classification` is `quantile`. */
 	const CLASS_COUNT = 5;
+	/** Closer than this and nothing around a small region says where it is. */
+	const FOCUS_MAX_ZOOM = 6;
 	const SELECTED_FILL_OPACITY = 0.3;
 	const SELECTED_STROKE_WIDTH = 3;
 	const TOOLTIP_OFFSET = 10;
@@ -118,7 +122,8 @@
 		valueLabel = 'Count',
 		formatValue = (v: number) => v.toLocaleString(),
 		zeroIsData = false,
-		classification = 'continuous'
+		classification = 'continuous',
+		focusSelected = false
 	}: Props = $props();
 
 	// ---------------------------------------------------------------------------
@@ -344,8 +349,31 @@
 	// Auto-fit / focus to bounds of regions
 	// ---------------------------------------------------------------------------
 
+	/**
+	 * Regions on the date line (Fiji, the Aleutians) have parts at both edges of the map, and a
+	 * frame around all of them is the whole world. For those, the largest part stands for the rest.
+	 */
+	function mainPart(feature: Feature): Feature {
+		const { pg } = computed;
+		const { geometry } = feature;
+		if (geometry?.type !== 'MultiPolygon') return feature;
+		const [[x0], [x1]] = pg.bounds(feature);
+		if (x1 - x0 < width / 2) return feature;
+
+		const parts: Feature[] = (geometry.coordinates as unknown[]).map((coordinates) => ({
+			type: 'Feature',
+			properties: feature.properties,
+			geometry: { type: 'Polygon', coordinates }
+		}));
+		return parts.reduce((a, b) => (pg.area(b) > pg.area(a) ? b : a));
+	}
+
 	/** Fit the viewport to the union of the given features' bounds. */
-	function fitToFeatures(features: FeatureCollection['features'], padding = 0.9): boolean {
+	function fitToFeatures(
+		features: FeatureCollection['features'],
+		padding = 0.9,
+		maxScale = 20
+	): boolean {
 		if (!svgEl || features.length === 0) return false;
 		const { pg } = computed;
 		let x0 = Infinity,
@@ -364,7 +392,7 @@
 		if (!isFinite(x0) || x1 <= x0 || y1 <= y0 || width <= 0 || height <= 0) return false;
 		const scale = Math.max(
 			1,
-			Math.min(20, padding * Math.min(width / (x1 - x0), height / (y1 - y0)))
+			Math.min(maxScale, padding * Math.min(width / (x1 - x0), height / (y1 - y0)))
 		);
 		const tx = (width - scale * (x0 + x1)) / 2;
 		const ty = (height - scale * (y0 + y1)) / 2;
@@ -385,7 +413,11 @@
 			mapReady = true;
 			return;
 		}
-		fitToFeatures(features);
+		const focused =
+			focusSelected && selectedRegion
+				? features.filter((feature) => regionCodeOf(feature.properties) === selectedRegion)
+				: [];
+		if (!fitToFeatures(focused.map(mainPart), 0.5, FOCUS_MAX_ZOOM)) fitToFeatures(features);
 		mapReady = true;
 	});
 
@@ -474,133 +506,147 @@
 	}
 </script>
 
+<!-- The legend sits over the map; on phones, where it would hide a third of it, below. -->
 <div
-	class="relative h-full w-full overflow-hidden transition-opacity duration-300 {mapReady
+	class="relative h-full w-full transition-opacity duration-300 max-md:h-auto {mapReady
 		? 'opacity-100'
 		: 'opacity-0'}"
-	bind:this={containerEl}
 >
-	<svg
-		bind:this={svgEl}
-		{width}
-		{height}
-		role="img"
-		aria-label="Choropleth map of botanical regions"
-		class="block"
-		onmouseleave={hideTooltip}
+	<div
+		class="relative h-full w-full overflow-hidden max-md:h-[min(62vw,40dvh)] max-md:landscape:h-[min(31vw,45dvh)]"
+		bind:this={containerEl}
 	>
-		<rect {width} {height} fill="#ffffff" />
+		<svg
+			bind:this={svgEl}
+			{width}
+			{height}
+			role="img"
+			aria-label="Choropleth map of botanical regions"
+			class="block"
+			onmouseleave={hideTooltip}
+		>
+			<rect {width} {height} fill="#ffffff" />
 
-		<!--
+			<!--
 			transform is set directly by d3-zoom on every scroll/drag frame,
 			bypassing Svelte's reactive system for maximum fluidity.
 		-->
-		<g bind:this={innerG}>
-			<!-- 1. Base fills + thin boundary strokes -->
-			{#each projectedFeatures as feature (feature.code ?? feature.name)}
-				{@const isSelected = feature.code !== null && feature.code === selectedRegion}
-				<path
-					d={feature.d}
-					fill={classification === 'quantile'
-						? classFillColor(feature.count, classBreaks, classPalette, palette.noData, zeroIsData)
-						: computeFillColor(feature.count, countRange, rampColors, palette.noData, zeroIsData)}
-					fill-opacity={classification === 'quantile'
-						? isSelected
-							? 0.7
-							: 1
-						: isSelected
-							? 0.5
-							: 0.7}
-					stroke="#000000"
-					stroke-width="0.5"
-					stroke-opacity="0.3"
-					stroke-linejoin="round"
-					cursor={feature.hasData ? 'pointer' : 'default'}
-					role={feature.hasData ? 'button' : undefined}
-					aria-label={feature.hasData && feature.count !== null
-						? `${feature.name}: ${formatValue(feature.count)}`
-						: undefined}
-					onmousemove={(event) => {
-						if (!feature.hasData) return;
-						hoveredCode = feature.code;
-						showTooltip(event, feature);
-					}}
-					onmouseleave={() => {
-						hoveredCode = null;
-						// Moving on to a region with no data would otherwise leave this one's tooltip up.
-						hideTooltip();
-					}}
-					onclick={() => handleClick(feature)}
-				/>
-			{/each}
-
-			<!-- 2. Selected region — fill overlay + border, both on top of all base fills -->
-			{#if selectedRegion}
-				{@const sf = projectedFeatures.find((f) => f.code === selectedRegion && f.hasData)}
-				{#if sf}
-					<path
-						d={sf.d}
-						fill={palette.selectedFill}
-						fill-opacity={SELECTED_FILL_OPACITY}
-						stroke={palette.selected}
-						stroke-width={SELECTED_STROKE_WIDTH}
-						stroke-linejoin="round"
-						pointer-events="none"
-					/>
-				{/if}
-			{/if}
-
-			<!-- 3. Hover border — skip when the hovered region is already selected -->
-			{#if effectiveHovered && effectiveHovered !== selectedRegion}
-				{@const hf = projectedFeatures.find((f) => f.code === effectiveHovered)}
-				{#if hf}
-					<path
-						d={hf.d}
-						fill="none"
-						stroke={palette.hover}
-						stroke-width="2"
-						stroke-linejoin="round"
-						pointer-events="none"
-					/>
-				{/if}
-			{/if}
-
-			<!-- 4. Labels — always in the DOM, d3 toggles opacity directly to avoid DOM churn -->
-			<g bind:this={labelsG} opacity="0" pointer-events="none" style="transition: opacity 0.2s;">
+			<g bind:this={innerG}>
+				<!-- 1. Base fills + thin boundary strokes -->
 				{#each projectedFeatures as feature (feature.code ?? feature.name)}
-					{#if feature.hasData && isFinite(feature.centroid[0]) && isFinite(feature.centroid[1])}
-						<text
-							x={feature.centroid[0]}
-							y={feature.centroid[1]}
-							font-size="3"
-							text-anchor="middle"
-							dominant-baseline="central"
-							fill="#1e293b"
-							style="user-select: none;">{feature.name}</text
-						>
-					{/if}
+					{@const isSelected = feature.code !== null && feature.code === selectedRegion}
+					<path
+						d={feature.d}
+						fill={classification === 'quantile'
+							? classFillColor(feature.count, classBreaks, classPalette, palette.noData, zeroIsData)
+							: computeFillColor(feature.count, countRange, rampColors, palette.noData, zeroIsData)}
+						fill-opacity={classification === 'quantile'
+							? isSelected
+								? 0.7
+								: 1
+							: isSelected
+								? 0.5
+								: 0.7}
+						stroke="#000000"
+						stroke-width="0.5"
+						vector-effect={focusSelected ? 'non-scaling-stroke' : undefined}
+						stroke-opacity="0.3"
+						stroke-linejoin="round"
+						cursor={feature.hasData ? 'pointer' : 'default'}
+						role={feature.hasData ? 'button' : undefined}
+						aria-label={feature.hasData && feature.count !== null
+							? `${feature.name}: ${formatValue(feature.count)}`
+							: undefined}
+						onmousemove={(event) => {
+							if (!feature.hasData) return;
+							hoveredCode = feature.code;
+							showTooltip(event, feature);
+						}}
+						onmouseleave={() => {
+							hoveredCode = null;
+							// Moving on to a region with no data would otherwise leave this one's tooltip up.
+							hideTooltip();
+						}}
+						onclick={() => handleClick(feature)}
+					/>
 				{/each}
-			</g>
-		</g>
-	</svg>
 
-	{#if tooltip}
-		<div
-			class="pointer-events-none absolute z-20 rounded-lg bg-slate-900 px-3 py-2 text-white shadow-xl"
-			style="left: {tooltip.x + TOOLTIP_OFFSET}px; top: {tooltip.y + TOOLTIP_OFFSET}px;"
-		>
-			<div class="text-sm font-semibold">{tooltip.name}</div>
-			<div class="text-xs text-slate-300">
-				{#if tooltip.hasData && tooltip.count !== null}
-					{valueLabel}: <span class="font-medium text-white">{formatValue(tooltip.count)}</span>
-				{:else}
-					<span class="font-medium text-white">No data</span>
+				<!-- 2. Selected region — fill overlay + border, both on top of all base fills -->
+				{#if selectedRegion}
+					{@const sf = projectedFeatures.find((f) => f.code === selectedRegion && f.hasData)}
+					{#if sf}
+						<path
+							d={sf.d}
+							fill={palette.selectedFill}
+							fill-opacity={SELECTED_FILL_OPACITY}
+							stroke={palette.selected}
+							stroke-width={SELECTED_STROKE_WIDTH}
+							vector-effect={focusSelected ? 'non-scaling-stroke' : undefined}
+							stroke-linejoin="round"
+							pointer-events="none"
+						/>
+					{/if}
 				{/if}
-			</div>
-		</div>
-	{/if}
 
-	{#if countRange.max > 0}
+				<!-- 3. Hover border — skip when the hovered region is already selected -->
+				{#if effectiveHovered && effectiveHovered !== selectedRegion}
+					{@const hf = projectedFeatures.find((f) => f.code === effectiveHovered)}
+					{#if hf}
+						<path
+							d={hf.d}
+							fill="none"
+							stroke={palette.hover}
+							stroke-width="2"
+							vector-effect={focusSelected ? 'non-scaling-stroke' : undefined}
+							stroke-linejoin="round"
+							pointer-events="none"
+						/>
+					{/if}
+				{/if}
+
+				<!-- 4. Labels, except where the map is too small to fit them — always in the DOM, d3 toggles opacity directly to avoid DOM churn -->
+				<g
+					bind:this={labelsG}
+					class={focusSelected ? 'hidden' : undefined}
+					opacity="0"
+					pointer-events="none"
+					style="transition: opacity 0.2s;"
+				>
+					{#each projectedFeatures as feature (feature.code ?? feature.name)}
+						{#if feature.hasData && isFinite(feature.centroid[0]) && isFinite(feature.centroid[1])}
+							<text
+								x={feature.centroid[0]}
+								y={feature.centroid[1]}
+								font-size="3"
+								text-anchor="middle"
+								dominant-baseline="central"
+								fill="#1e293b"
+								style="user-select: none;">{feature.name}</text
+							>
+						{/if}
+					{/each}
+				</g>
+			</g>
+		</svg>
+
+		{#if tooltip}
+			<div
+				class="pointer-events-none absolute z-20 rounded-lg bg-slate-900 px-3 py-2 text-white shadow-xl"
+				style="left: {tooltip.x + TOOLTIP_OFFSET}px; top: {tooltip.y + TOOLTIP_OFFSET}px;"
+			>
+				<div class="text-sm font-semibold">{tooltip.name}</div>
+				<div class="text-xs text-slate-300">
+					{#if tooltip.hasData && tooltip.count !== null}
+						{valueLabel}: <span class="font-medium text-white">{formatValue(tooltip.count)}</span>
+					{:else}
+						<span class="font-medium text-white">No data</span>
+					{/if}
+				</div>
+			</div>
+		{/if}
+	</div>
+
+	{#if countRange.max > 0 && !(focusSelected && selectedRegion)}
 		<Legend
 			min={countRange.min}
 			mid={countRange.mid}

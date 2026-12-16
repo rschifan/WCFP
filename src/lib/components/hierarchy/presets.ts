@@ -1,6 +1,6 @@
 import { Dna, TreeDeciduous } from 'lucide-svelte';
 import { ABOUT_USE_CATEGORIES, SPECIES_USE_ORDER } from '$lib/constants/portal-help';
-import type { Species, SpeciesUseKey } from '$lib/types/species';
+import type { SpeciesUseKey } from '$lib/types/species';
 import type { OccurrenceStatusFilter, TaxonomyTraitEntry } from '$lib/types/taxonomy';
 import type {
 	HierarchyEntryBadge,
@@ -63,14 +63,6 @@ const LIFEFORM_BADGE_DEFINITION: SpeciesBadgeDefinition = {
 
 export const taxonomyBrowserPreset: HierarchyEntryPreset = {
 	id: 'taxonomy-browser',
-	showMeta: false,
-	showSubtitle: true,
-	showBadges: true,
-	showCount: true
-};
-
-export const regionSpeciesPreset: HierarchyEntryPreset = {
-	id: 'region-species',
 	showMeta: false,
 	showSubtitle: true,
 	showBadges: true,
@@ -189,19 +181,6 @@ function buildTraitBadges(
 	}
 
 	return badges;
-}
-
-export function buildRegionSpeciesBadges(species: Species): HierarchyEntryBadge[] {
-	return buildTraitBadges(
-		{
-			idPrefix: `species:${species.wcfpId}`,
-			lifeforms: species.lifeform ? [species.lifeform] : [],
-			uses: SPECIES_USE_ORDER.filter((useKey) => Boolean(species.uses?.[useKey])),
-			hasCwr: species.cwr,
-			occurrenceStatus: species.occurrenceStatus
-		},
-		{ showLifeformLabel: true }
-	);
 }
 
 export function buildTaxonomyTraitBadges(

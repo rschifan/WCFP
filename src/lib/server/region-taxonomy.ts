@@ -1,5 +1,8 @@
+import { error } from '@sveltejs/kit';
+import { buildExpandedIds, finalizeProjectedNodes } from './taxonomy-projection.js';
 import { borrowConnection, releaseConnection, resetDatabase } from './database.js';
 import {
+	getRegionOnlySpeciesByGenus,
 	getRegionStats,
 	getStatusFacets,
 	getRegionTaxonomyAvailableLifeforms,
@@ -10,6 +13,8 @@ import {
 	queryRegionTaxonomyMatchedFamilies,
 	queryRegionTaxonomyMatchedGenera,
 	queryRegionTaxonomyMatchedSpecies,
+	regionExists,
+	type Matched,
 	type OccurrenceStatus,
 	type RegionTaxonomyFamilyRow,
 	type RegionTaxonomyGenusRow,
@@ -76,8 +81,13 @@ function encodeSegment(value: string): string {
 	return encodeURIComponent(value.trim());
 }
 
-function decodeSegment(value: string): string {
-	return decodeURIComponent(value);
+/** Null when the segment is not valid percent-encoding, which no id this module built can be. */
+function decodeSegment(value: string): string | null {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return null;
+	}
 }
 
 function normalizeTaxonomyValue(value: string | null | undefined): string {
@@ -133,7 +143,10 @@ function createFamilyNode(row: RegionTaxonomyFamilyRow): TaxonomyNodeNormalized 
 	};
 }
 
-function createGenusNode(row: RegionTaxonomyGenusRow): TaxonomyNodeNormalized {
+function createGenusNode(
+	row: RegionTaxonomyGenusRow,
+	onlySpecies?: string
+): TaxonomyNodeNormalized {
 	const family = normalizeTaxonomyValue(row.family);
 	const genus = normalizeTaxonomyValue(row.genus);
 
@@ -149,6 +162,7 @@ function createGenusNode(row: RegionTaxonomyGenusRow): TaxonomyNodeNormalized {
 		parentId: buildFamilyId(family),
 		path: buildGenusId(family, genus),
 		depth: 2,
+		...(onlySpecies ? { onlySpecies } : {}),
 		hasDistribution: row.species_count > 0
 	};
 }
@@ -211,41 +225,6 @@ function createSpeciesNode(row: SpeciesRow): TaxonomyNodeNormalized {
 	};
 }
 
-function finalizeProjectedNodes(
-	nodes: readonly TaxonomyNodeNormalized[],
-	options: { forceLoaded?: boolean } = {}
-): TaxonomyNodeNormalized[] {
-	const includedIds = new Set(nodes.map((node) => node.id));
-	const parentsWithIncludedChildren = new Set<string>();
-
-	for (const node of nodes) {
-		if (node.parentId && includedIds.has(node.parentId)) {
-			parentsWithIncludedChildren.add(node.parentId);
-		}
-	}
-
-	return nodes.map((node) => ({
-		...node,
-		childrenLoaded:
-			options.forceLoaded === true
-				? true
-				: node.childCount === 0 || parentsWithIncludedChildren.has(node.id)
-	}));
-}
-
-function buildExpandedIds(nodes: readonly TaxonomyNodeNormalized[], startFromId: string): string[] {
-	const includedIds = new Set(nodes.map((node) => node.id));
-	const expanded = new Set<string>();
-
-	for (const node of nodes) {
-		if (node.parentId && includedIds.has(node.parentId)) {
-			expanded.add(node.parentId);
-		}
-	}
-
-	return [...expanded].filter((id) => id !== ROOT_ID || startFromId === ROOT_ID);
-}
-
 function parseParentId(
 	parentId: string
 ):
@@ -257,21 +236,18 @@ function parseParentId(
 		return { rank: 'root' };
 	}
 
-	const familyMatch = parentId.match(/^region-root\/family\/([^/]+)$/);
-	if (familyMatch?.[1]) {
-		return { rank: 'family', family: decodeSegment(familyMatch[1]) };
+	const match = parentId.match(/^region-root\/family\/([^/]+)(?:\/genus\/([^/]+))?$/);
+	const family = match?.[1] ? decodeSegment(match[1]) : null;
+	if (!family) {
+		return null;
 	}
 
-	const genusMatch = parentId.match(/^region-root\/family\/([^/]+)\/genus\/([^/]+)$/);
-	if (genusMatch?.[1] && genusMatch[2]) {
-		return {
-			rank: 'genus',
-			family: decodeSegment(genusMatch[1]),
-			genus: decodeSegment(genusMatch[2])
-		};
+	if (match?.[2] === undefined) {
+		return { rank: 'family', family };
 	}
 
-	return null;
+	const genus = decodeSegment(match[2]);
+	return genus ? { rank: 'genus', family, genus } : null;
 }
 
 const metaCache = new Map<string, RegionTaxonomyMeta>();
@@ -286,6 +262,18 @@ export function clearRegionTaxonomyCache(): void {
 	bootstrapCache.clear();
 	bootstrapPromiseCache.clear();
 	childrenInflight.clear();
+}
+
+/** Rejects with a 404 when `code` is well-formed but names no region. */
+export async function assertRegionExists(code: string): Promise<void> {
+	const conn = borrowConnection();
+	try {
+		if (!(await regionExists(conn, code))) {
+			error(404, { message: `Region ${code} not found` });
+		}
+	} finally {
+		releaseConnection(conn);
+	}
 }
 
 async function loadRegionMeta(code: string): Promise<RegionTaxonomyMeta> {
@@ -424,9 +412,10 @@ export async function getRegionTaxonomyChildren(
 				const genusRows = status
 					? await getRegionTaxonomyGenusRowsByStatus(conn, code, parent.family, status)
 					: await getRegionTaxonomyGenusRows(conn, code, parent.family);
+				const onlySpecies = await getRegionOnlySpeciesByGenus(conn, code, parent.family, status);
 				return {
 					parentId,
-					nodes: genusRows.map((row) => createGenusNode(row))
+					nodes: genusRows.map((row) => createGenusNode(row, onlySpecies.get(row.genus)))
 				};
 			}
 
@@ -456,7 +445,6 @@ export async function queryRegionTaxonomy(
 	code: string,
 	params: {
 		q?: string;
-		geographicOnly?: boolean;
 		lifeforms?: string[];
 		uses?: SpeciesUseKey[];
 		occurrenceStatus?: OccurrenceStatus | null;
@@ -474,10 +462,8 @@ export async function queryRegionTaxonomy(
 			const scopedCount = facets
 				? (facets.find((f) => f.occurrence_status === params.occurrenceStatus)?.count ?? 0)
 				: (stats?.total_species ?? 0);
-			const rootNode = createRootNode(scopedCount, stats?.family_count ?? 0);
 			const searchQuery = params.q?.trim() ?? '';
 			const hasTraitFilters =
-				Boolean(params.geographicOnly) ||
 				Boolean(params.lifeforms?.length) ||
 				Boolean(params.uses?.length) ||
 				Boolean(params.occurrenceStatus);
@@ -488,12 +474,14 @@ export async function queryRegionTaxonomy(
 				code,
 				params.occurrenceStatus ?? null
 			);
+			const rootNode = createRootNode(scopedCount, familyRows.length);
 			const familyByName = new Map(
 				familyRows.map((row) => [normalizeTaxonomyValue(row.family), row] as const)
 			);
 			const genusByKey = new Map<string, RegionTaxonomyGenusRow>();
 
 			const nodesById = new Map<string, TaxonomyNodeNormalized>();
+			const matches: Matched<unknown>[] = [];
 
 			function includeNode(node: TaxonomyNodeNormalized) {
 				if (!nodesById.has(node.id)) {
@@ -511,7 +499,10 @@ export async function queryRegionTaxonomy(
 					return cached;
 				}
 
-				const genusRows = await getRegionTaxonomyGenusRows(conn, code, family);
+				// Scoped like the family rows above, or a genus could count more taxa than its family.
+				const genusRows = params.occurrenceStatus
+					? await getRegionTaxonomyGenusRowsByStatus(conn, code, family, params.occurrenceStatus)
+					: await getRegionTaxonomyGenusRows(conn, code, family);
 				for (const row of genusRows) {
 					genusByKey.set(
 						`${normalizeTaxonomyValue(row.family)}::${normalizeTaxonomyValue(row.genus)}`,
@@ -549,7 +540,8 @@ export async function queryRegionTaxonomy(
 
 			if (hasTraitFilters) {
 				const matchedSpecies = await queryRegionTaxonomyMatchedSpecies(conn, code, params);
-				for (const row of matchedSpecies) {
+				matches.push(matchedSpecies);
+				for (const row of matchedSpecies.rows) {
 					await includeSpeciesRow(row);
 				}
 			} else if (searchQuery) {
@@ -562,12 +554,14 @@ export async function queryRegionTaxonomy(
 					})
 				]);
 
-				for (const row of matchedFamilies) {
+				matches.push(matchedFamilies, matchedGenera, matchedSpecies);
+
+				for (const row of matchedFamilies.rows) {
 					includeNode(rootNode);
 					includeNode(createFamilyNode(row));
 				}
 
-				for (const row of matchedGenera) {
+				for (const row of matchedGenera.rows) {
 					includeNode(rootNode);
 					includeNode(
 						createFamilyNode(
@@ -581,7 +575,7 @@ export async function queryRegionTaxonomy(
 					includeNode(createGenusNode(row));
 				}
 
-				for (const row of matchedSpecies) {
+				for (const row of matchedSpecies.rows) {
 					await includeSpeciesRow(row);
 				}
 			}
@@ -596,8 +590,10 @@ export async function queryRegionTaxonomy(
 			return {
 				rootId: ROOT_ID,
 				startFromId: meta.startFromId,
-				expandedIds: buildExpandedIds(nodes, meta.startFromId),
-				nodes
+				expandedIds: buildExpandedIds(nodes, meta.startFromId, ROOT_ID),
+				nodes,
+				truncated: matches.some((match) => match.total > match.rows.length),
+				totalMatches: matches.reduce((sum, match) => sum + match.total, 0)
 			};
 		} finally {
 			releaseConnection(conn);

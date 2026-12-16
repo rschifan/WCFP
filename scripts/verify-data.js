@@ -60,7 +60,8 @@ function sql(conn, text) {
 
 async function one(conn, text) {
 	const rows = await sql(conn, text);
-	return Object.values(rows[0])[0];
+	// No row is an answer too (a code missing from a table), not a crash.
+	return rows[0] ? Object.values(rows[0])[0] : null;
 }
 
 function sqlPath(p) {

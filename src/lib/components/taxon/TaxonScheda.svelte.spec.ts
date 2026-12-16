@@ -1,5 +1,5 @@
 import { page } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TaxonScheda from './TaxonScheda.svelte';
 import type { RegionFeatureCollection } from '$lib/stores/region-geometry';
@@ -97,6 +97,28 @@ describe('TaxonScheda', () => {
 		// twice, so this is both the citation and the way out to it.
 		await expect.element(page.getByRole('link', { name: 'IPNI 600841-1' })).toBeInTheDocument();
 		await expect.element(page.getByText('Plantae')).toBeInTheDocument();
+	});
+
+	it('offers a retry when the record could not be loaded, instead of spinning forever', async () => {
+		expect.assertions(3);
+
+		const onRetry = vi.fn();
+		render(TaxonScheda, {
+			taxon: speciesNode(),
+			species: null,
+			speciesError: 'Failed to load species details (HTTP 500)',
+			distribution: { status: 'success', distribution: DISTRIBUTION },
+			geoJSON: GEOJSON,
+			view: 'overview',
+			titleId: 'scheda-title',
+			onViewChange: () => {},
+			onRetryDistribution: onRetry
+		});
+
+		await expect.element(page.getByText('Unable to load the record')).toBeInTheDocument();
+		await expect.element(page.getByText('(HTTP 500)', { exact: false })).toBeInTheDocument();
+		await page.getByRole('button', { name: 'Retry' }).click();
+		expect(onRetry).toHaveBeenCalledTimes(1);
 	});
 
 	it('cites the taxonomic source exactly once', async () => {

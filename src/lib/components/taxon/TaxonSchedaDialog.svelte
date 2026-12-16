@@ -14,7 +14,7 @@
 	import { X } from 'lucide-svelte';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { pushState, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import TaxonScheda, { type DistributionState, type SchedaView } from './TaxonScheda.svelte';
@@ -38,12 +38,15 @@
 
 	let view = $state<SchedaView>('overview');
 	let species = $state<Species | null>(null);
+	let speciesError = $state<string | null>(null);
 	let distribution = $state<DistributionState>({ status: 'idle' });
 
 	let distributionController: AbortController | null = null;
 	let loadId = 0;
 	/** True between our pushState and the matching pop, so close() knows to unwind history. */
 	let pushedHistoryEntry = $state(false);
+	// True between close() calling history.back() and the popstate it raises.
+	let unwinding = false;
 
 	const isSpecies = $derived(taxon?.rank === 'species');
 	const open = $derived(taxon !== null);
@@ -51,11 +54,16 @@
 		taxon ? `taxon-scheda-${taxon.id.replaceAll('/', '-')}` : 'taxon-scheda'
 	);
 	const permalink = $derived(
-		isSpecies && typeof taxon?.wcfpId === 'number' ? `${base}/species/${taxon.wcfpId}` : null
+		isSpecies && typeof taxon?.wcfpId === 'number'
+			? resolve('/species/[wcfpId]', { wcfpId: String(taxon.wcfpId) })
+			: null
 	);
 
 	function speciesUrl(wcfpId: number, nextView: SchedaView): string {
-		return `${base}/species/${wcfpId}${nextView === 'distribution' ? '?view=distribution' : ''}`;
+		return (
+			resolve('/species/[wcfpId]', { wcfpId: String(wcfpId) }) +
+			(nextView === 'distribution' ? '?view=distribution' : '')
+		);
 	}
 
 	/**
@@ -67,8 +75,11 @@
 		const url = speciesUrl(wcfpId, nextView);
 		const state = { scheda: { wcfpId, view: nextView } };
 		try {
+			// speciesUrl() is resolve() plus a query string, which the rule cannot see through.
+			/* eslint-disable svelte/no-navigation-without-resolve */
 			if (kind === 'push') pushState(url, state);
 			else replaceState(url, state);
+			/* eslint-enable svelte/no-navigation-without-resolve */
 			return true;
 		} catch {
 			return false;
@@ -82,6 +93,7 @@
 		distributionController = controller;
 
 		species = null;
+		speciesError = null;
 		distribution = node.hasDistribution ? { status: 'loading' } : { status: 'no-data' };
 
 		if (node.rank === 'species' && typeof node.wcfpId === 'number') {
@@ -91,6 +103,9 @@
 				})
 				.catch((error) => {
 					console.error('[TaxonSchedaDialog] Could not load the species record:', error);
+					if (id === loadId) {
+						speciesError = error instanceof Error ? error.message : String(error);
+					}
 				});
 		}
 
@@ -127,8 +142,16 @@
 		untrack(() => {
 			view = node.hasDistribution && node.rank !== 'species' ? 'distribution' : initialView;
 
-			if (node.rank === 'species' && typeof node.wcfpId === 'number' && !page.state.scheda) {
-				pushedHistoryEntry = syncUrl('push', node.wcfpId, view);
+			if (unwinding) {
+				// The previous card's entry is still being popped, so `page.state.scheda` is stale
+				// and there is no entry to rewrite. This card opens without a URL of its own.
+				pushedHistoryEntry = false;
+			} else if (node.rank === 'species' && typeof node.wcfpId === 'number') {
+				// An entry already ours (the dialog went from one species to another) is rewritten,
+				// not stacked: Back still closes the dialog, and the URL names the species shown.
+				pushedHistoryEntry = page.state.scheda
+					? syncUrl('replace', node.wcfpId, view)
+					: syncUrl('push', node.wcfpId, view);
 			}
 
 			void loadFor(node);
@@ -142,6 +165,10 @@
 	// our own unwinding finds nothing to do and cannot close the dialog twice.
 	$effect(() => {
 		function handlePop() {
+			if (unwinding) {
+				unwinding = false;
+				return;
+			}
 			if (!pushedHistoryEntry) return;
 			pushedHistoryEntry = false;
 			onClose();
@@ -171,7 +198,10 @@
 		const hadHistoryEntry = pushedHistoryEntry;
 		pushedHistoryEntry = false;
 		onClose();
-		if (hadHistoryEntry) history.back();
+		if (hadHistoryEntry) {
+			unwinding = true;
+			history.back();
+		}
 	}
 
 	function retry() {
@@ -207,7 +237,7 @@
 				aria-labelledby={titleId}
 			>
 				<Dialog.CloseTrigger
-					class="absolute top-3 right-3 z-10 btn-icon preset-tonal sm:top-4 sm:right-4"
+					class="absolute top-3 right-3 z-10 btn-icon preset-tonal sm:top-4 sm:right-4 max-md:size-11 max-md:p-0"
 					aria-label="Close"
 				>
 					<X class="size-4" />
@@ -217,6 +247,7 @@
 					<TaxonScheda
 						{taxon}
 						{species}
+						{speciesError}
 						{distribution}
 						{view}
 						{titleId}

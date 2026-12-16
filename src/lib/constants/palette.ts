@@ -98,7 +98,6 @@ export const ACTIVE_THEME: AppThemeName = 'red';
 export const APP_PALETTE: AppPalette = APP_THEMES[ACTIVE_THEME];
 
 export const APP_MAP_PALETTE: MapPalette = APP_PALETTE.map;
-export const APP_UI_PALETTE: UiPalette = APP_PALETTE.ui;
 
 export function buildRootPaletteCss(palette: AppPalette = APP_PALETTE): string {
 	return `

@@ -91,7 +91,20 @@ export function createAsyncSearchController<Result>(): AsyncSearchState<Result> 
 			return;
 		}
 
-		if (requestKey === currentRequestKey || requestKey === lastCompletedRequestKey) {
+		if (requestKey === currentRequestKey) {
+			return;
+		}
+
+		if (requestKey === lastCompletedRequestKey) {
+			// The result on screen is already this one. A different request still in flight is
+			// now stale and must not land on top of it.
+			if (currentAbortController) {
+				currentAbortController.abort();
+				currentAbortController = null;
+				currentRequestId += 1;
+				currentRequestKey = null;
+				statusStore.set('success');
+			}
 			return;
 		}
 
@@ -122,13 +135,15 @@ export function createAsyncSearchController<Result>(): AsyncSearchState<Result> 
 			errorStore.set(error instanceof Error ? error.message : String(error));
 			statusStore.set('error');
 			resultStore.set(null);
-			lastCompletedRequestKey = requestKey;
+			// Not recorded as completed: the same text must be able to try again.
+			lastCompletedRequestKey = null;
 		} finally {
 			if (currentAbortController === controller) {
 				currentAbortController = null;
 			}
 
-			if (currentRequestKey === requestKey) {
+			// By id, not by key: a newer request for the same text may be the one in flight.
+			if (requestId === currentRequestId) {
 				currentRequestKey = null;
 			}
 		}

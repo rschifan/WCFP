@@ -23,7 +23,7 @@ name: Deploy
 # code needs a column the live database lacks — the failure mode that would otherwise surface as a
 # 500 on a page nobody checked.
 
-# Gated on CI rather than on the push. CI already runs the type check and the suite on a clean
+# Gated on CI rather than on the push. CI already runs lint, the type check and the suite on a clean
 # runner; repeating them here would spend the production host's CPU re-proving what is known, and
 # would let a deploy start against a commit CI is still evaluating. workflow_run fires only once CI
 # has concluded on main.
@@ -54,7 +54,19 @@ env:
 jobs:
   deploy:
     # A manual dispatch is an explicit override; otherwise only a green CI run deploys.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    #
+    # The run must also come from a push to main of this repository. The `branches` filter above
+    # matches the head branch NAME, so without these checks a pull request from a fork branch
+    # called `main` would have its code installed and built on this production runner.
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' || (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
+      }}
     runs-on: [self-hosted, wcfp]
     timeout-minutes: 20
 
@@ -98,8 +110,8 @@ jobs:
         run: |
           echo "release=$(readlink -e "$APP/current" || echo none)" >> "$GITHUB_OUTPUT"
 
-      # The one check that catches a code/database mismatch before it reaches a reader. Add a
-      # column here when a query starts depending on it.
+      # The one check that catches a code/database mismatch before it reaches a reader. The list of
+      # required columns lives in scripts/check-db-schema.js.
       # Through the duckdb npm package, which pnpm install has already put in place. The CLI is not
       # on this host, and provisioning one more thing to keep current is a worse trade than reusing
       # a dependency the app already ships.
@@ -120,7 +132,12 @@ jobs:
           SHA=$(git rev-parse --short HEAD)
           RELEASE="$APP/releases/$SHA"
           STAGING="$APP/releases/.staging-$SHA-$GITHUB_RUN_ID"
-          rm -rf "$STAGING"
+          # Staging directories left by runs that failed before the rename. `ls` in the prune step
+          # does not list dot-directories, so nothing else would ever remove them. The concurrency
+          # group above means no other run of this workflow can own one. The pattern is this
+          # workflow's SHA-RUNID form only: scripts/deploy-ssh.sh stages as .staging-SHA and may be
+          # mid-upload.
+          rm -rf "$APP"/releases/.staging-*-*
           mkdir -p "$STAGING"
           cp -R build/. "$STAGING/"
           cp package.json pnpm-lock.yaml "$STAGING/"

@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import type { RegionFeature, RegionFeatureCollection } from '$lib/stores/region-geometry';
+	import { resolve } from '$app/paths';
+	import {
+		regionCodeOf,
+		type RegionFeature,
+		type RegionFeatureCollection
+	} from '$lib/stores/region-geometry';
 	import { SpeciesPanel } from '$lib/components/species';
 
 	const regionCode = $derived(page.params.region as string);
@@ -11,9 +15,7 @@
 	// only labels, read from the geojson the root layout has already loaded.
 	const feature = $derived.by<RegionFeature | undefined>(() => {
 		const geo = page.data.regionsGeoJSON as RegionFeatureCollection | undefined;
-		return geo?.features.find(
-			(f) => (f.properties?.LEVEL3_COD ?? f.properties?.code) === regionCode
-		);
+		return geo?.features.find((f) => regionCodeOf(f.properties) === regionCode);
 	});
 
 	const regionName = $derived.by<string | null>(() => {
@@ -22,7 +24,7 @@
 	});
 
 	function handleClose() {
-		goto(`${base}/map`, { keepFocus: true, noScroll: true });
+		goto(resolve('/map'), { keepFocus: true, noScroll: true });
 	}
 </script>
 

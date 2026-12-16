@@ -23,6 +23,8 @@ export interface ActiveFilterChip {
 interface BaseFilterSectionModel {
 	id: string;
 	title: string;
+	/** Offered only in the phone's filter sheet. */
+	phoneOnly?: boolean;
 }
 
 export interface ToggleChipSectionModel extends BaseFilterSectionModel {
@@ -60,5 +62,7 @@ export interface FilterBarModel {
 	activeFilterCount: number;
 	activeFilterChips?: ActiveFilterChip[];
 	onClearAll?: () => void;
+	/** Taxa the current search and filters leave; null while that is not known. */
+	resultCount?: number | null;
 	sections: FilterSectionModel[];
 }

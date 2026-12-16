@@ -157,9 +157,9 @@ describe('TaxonomyList species detail integration', () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'Hydrodictyon reticulatum (L.) Bory' }))
 			.toBeInTheDocument();
-		await expect.element(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
-			'data-selected'
-		);
+		await expect
+			.element(page.getByRole('tab', { name: 'Overview' }))
+			.toHaveAttribute('data-selected');
 		// Opening a taxon also selects it, so the surrounding panel can label its selection.
 		expect(onNodeSelect).toHaveBeenCalledTimes(1);
 	});

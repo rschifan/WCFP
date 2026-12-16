@@ -195,7 +195,8 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 	let fetchMock: ReturnType<typeof vi.fn>;
 	let taxonomyQueryRequestCount = 0;
 
-	beforeEach(() => {
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
 		taxonomyQueryRequestCount = 0;
 		fetchMock = vi.fn(async (input) => {
 			const url = String(input);
@@ -262,6 +263,31 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 
 		await expect.element(page.getByRole('button', { name: /^Cycadaceae/ })).toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: /^Cycas/ })).toBeInTheDocument();
+	});
+
+	it('says so when the server returned only part of the matches', async () => {
+		expect.assertions(2);
+
+		globalThis.fetch = vi.fn(async (input) => {
+			const url = String(input);
+			const data = url.includes('/api/v1/taxonomy/bootstrap')
+				? BOOTSTRAP_PAYLOAD
+				: { ...QUERY_PAYLOAD, truncated: true, totalMatches: 3902 };
+
+			return new Response(JSON.stringify({ data }), {
+				status: 200,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}) as typeof fetch;
+
+		render(TaxonomyOverlayViewHarness, { target: createTarget() });
+
+		await expect.element(page.getByText('Browse Taxonomy')).toBeInTheDocument();
+		await page.getByPlaceholder('Search').fill('cycas');
+
+		await expect
+			.element(page.getByText('Showing only part of 3,902 matching taxa.', { exact: false }))
+			.toBeInTheDocument();
 	});
 
 	it('restores the browse tree when the taxonomy search is cleared', async () => {
@@ -358,7 +384,9 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 
 		await expect.element(page.getByText('Browse Taxonomy')).toBeInTheDocument();
 
-		await page.getByRole('button', { name: 'Open the distribution map for Asterus testus, 1 area' }).click();
+		await page
+			.getByRole('button', { name: 'Open the distribution map for Asterus testus, 1 area' })
+			.click();
 
 		await expect.element(page.getByLabelText('Taxonomy distribution map')).toBeInTheDocument();
 		expect(distributionRequestCount).toBe(1);
@@ -411,7 +439,9 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 			target: createTarget()
 		});
 
-		const openButton = page.getByRole('button', { name: 'Open the distribution map for Asterus testus, 1 area' });
+		const openButton = page.getByRole('button', {
+			name: 'Open the distribution map for Asterus testus, 1 area'
+		});
 		await openButton.click();
 		await expect.element(page.getByLabelText('Taxonomy distribution map')).toBeInTheDocument();
 		await page.getByRole('button', { name: 'Close' }).click();

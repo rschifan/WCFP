@@ -53,8 +53,10 @@ remote "sudo -u $RUNNER_USER bash -c 'cd $RUNNER_DIR && ./config.sh --unattended
 say "Installing it as a service"
 remote "sudo bash -c 'cd $RUNNER_DIR && ./svc.sh install $RUNNER_USER && ./svc.sh start'"
 
-say "The workflow needs duckdb and pnpm on PATH for that user"
-remote "sudo -u $RUNNER_USER bash -lc 'command -v duckdb >/dev/null || echo MISSING_DUCKDB; command -v node >/dev/null || echo MISSING_NODE'"
+# The workflow installs its own Node and pnpm (setup-node, pnpm/action-setup) and reads the database
+# through the duckdb npm package, so the only thing the account needs beforehand is corepack.
+say "The workflow needs corepack on PATH for that user"
+remote "sudo -u $RUNNER_USER bash -lc 'command -v corepack >/dev/null || echo MISSING_COREPACK'"
 
 say "Registered runners"
 gh api "repos/$REPO/actions/runners" --jq '.runners[] | "\(.name) | \(.status) | \(.labels | map(.name) | join(","))"'

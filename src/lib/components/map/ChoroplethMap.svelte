@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { regionCodeOf, regionNameOf } from '$lib/stores/region-geometry';
 	import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson';
 	import { geoPath } from 'd3-geo';
 	import { fitWorld } from '$lib/map/projection';
 	import { zoom as d3zoom, zoomIdentity, zoomTransform } from 'd3-zoom';
 	import { select } from 'd3-selection';
 	import Legend from '../Legend.svelte';
-	import { APP_MAP_PALETTE, type MapPalette } from '$lib/constants/palette';
+	import { APP_MAP_PALETTE } from '$lib/constants/palette';
 	import {
 		classColors,
 		classFillColor,
@@ -54,27 +55,16 @@
 
 	interface Props {
 		geoJSON: FeatureCollection;
-		/** Replace the Map reference (don't mutate in-place) to trigger reactivity. */
-		distributionData: Map<string, number>;
+		/**
+		 * The value per region code, or null to paint the counts embedded in the features. An
+		 * empty map is data too — every region then reads as having none.
+		 * Replace the Map reference (don't mutate in-place) to trigger reactivity.
+		 */
+		distributionData: Map<string, number> | null;
 		selectedRegion?: string | null;
 		/** External hover preview — renders a hover border without pointer interaction. */
 		previewRegion?: string | null;
 		onRegionClick?: (regionCode: string) => void;
-		/** Choropleth gradient colors — overrides palette.low/mid/high. */
-		colors?: { low: string; mid: string; high: string };
-		palette?: MapPalette;
-		/** Hover border color — overrides palette.hover. */
-		hoverColor?: string;
-		/** Selected region border color — overrides palette.selected. */
-		selectedColor?: string;
-		/** Selected region fill overlay color — overrides palette.selectedFill. */
-		selectedFillColor?: string;
-		/** Opacity of the selected region fill overlay (0–1, default 0.3). */
-		selectedFillOpacity?: number;
-		/** Stroke width of the selected region border in SVG user-units (default 3). */
-		selectedStrokeWidth?: number;
-		tooltipOffset?: number;
-		showLegend?: boolean;
 		/** Noun for the measured value, used in the tooltip and aria labels. */
 		valueLabel?: string;
 		/** Formats the value for tooltip and legend ticks — percentages are not integers. */
@@ -87,12 +77,11 @@
 		 * where a linear ramp would spend its dark end on a handful of outliers.
 		 */
 		classification?: 'continuous' | 'quantile';
-		/** Number of classes when `classification` is `quantile`. */
-		classCount?: number;
 		legendTitle?: string;
 		legendSubtitle?: string;
 		legendPosition?: 'top' | 'bottom' | 'bottom-left';
-		autoFitBounds?: boolean;
+		/** Frame the selected region instead of the world, for a map too small to show both. */
+		focusSelected?: boolean;
 	}
 
 	// ---------------------------------------------------------------------------
@@ -101,6 +90,13 @@
 
 	const PADDING = 20;
 	const LABEL_ZOOM_THRESHOLD = 4;
+	/** Number of classes when `classification` is `quantile`. */
+	const CLASS_COUNT = 5;
+	/** Closer than this and nothing around a small region says where it is. */
+	const FOCUS_MAX_ZOOM = 6;
+	const SELECTED_FILL_OPACITY = 0.3;
+	const SELECTED_STROKE_WIDTH = 3;
+	const TOOLTIP_OFFSET = 10;
 
 	// ---------------------------------------------------------------------------
 	// Pure utility functions
@@ -108,18 +104,6 @@
 
 	function toProps(raw?: GeoJsonProperties | null): MapFeatureProperties {
 		return (raw && typeof raw === 'object' ? raw : {}) as MapFeatureProperties;
-	}
-
-	function getRegionName(raw?: GeoJsonProperties | null): string {
-		const p = toProps(raw);
-		if (typeof p.LEVEL3_NAM === 'string' && p.LEVEL3_NAM) return p.LEVEL3_NAM;
-		if (typeof p.area === 'string' && p.area) return p.area;
-		return 'Unknown';
-	}
-
-	function getRegionCode(raw?: GeoJsonProperties | null): string | null {
-		const p = toProps(raw);
-		return typeof p.LEVEL3_COD === 'string' && p.LEVEL3_COD ? p.LEVEL3_COD : null;
 	}
 
 	// ---------------------------------------------------------------------------
@@ -132,24 +116,14 @@
 		selectedRegion = null,
 		previewRegion = null,
 		onRegionClick,
-		colors,
-		palette = APP_MAP_PALETTE,
-		hoverColor,
-		selectedColor,
-		selectedFillColor,
-		selectedFillOpacity = 0.3,
-		selectedStrokeWidth = 3,
-		tooltipOffset = 10,
-		showLegend = true,
 		legendTitle = 'Count',
 		legendSubtitle,
 		legendPosition = 'bottom',
-		autoFitBounds = true,
 		valueLabel = 'Count',
 		formatValue = (v: number) => v.toLocaleString(),
 		zeroIsData = false,
 		classification = 'continuous',
-		classCount = 5
+		focusSelected = false
 	}: Props = $props();
 
 	// ---------------------------------------------------------------------------
@@ -174,12 +148,8 @@
 	// Derived colours
 	// ---------------------------------------------------------------------------
 
-	const effectiveColors = $derived(
-		colors ?? { low: palette.low, mid: palette.mid, high: palette.high }
-	);
-	const effectiveHoverColor = $derived(hoverColor ?? palette.hover);
-	const effectiveSelectedColor = $derived(selectedColor ?? palette.selected);
-	const effectiveSelectedFill = $derived(selectedFillColor ?? palette.selectedFill);
+	const palette = APP_MAP_PALETTE;
+	const rampColors = { low: palette.low, mid: palette.mid, high: palette.high };
 
 	// ---------------------------------------------------------------------------
 	// Single-pass enrichment
@@ -195,20 +165,21 @@
 
 		if (!geoJSON) return EMPTY;
 
-		const hasDistribution = distributionData.size > 0;
+		const overlay = distributionData;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this derivation
 		const knownCodes = new Set<string>();
 		const counts: number[] = [];
 
 		const features = geoJSON.features.map((feature) => {
 			const p = toProps(feature.properties);
-			const regionName = getRegionName(p);
-			const regionCode = getRegionCode(p);
+			const regionName = regionNameOf(p);
+			const regionCode = regionCodeOf(p);
 
 			if (regionCode) knownCodes.add(regionCode);
 
 			let rawCount: number | undefined;
-			if (hasDistribution) {
-				rawCount = regionCode ? distributionData.get(regionCode) : undefined;
+			if (overlay) {
+				rawCount = regionCode ? overlay.get(regionCode) : undefined;
 			} else {
 				const preCount = p.unique_count;
 				const usable = typeof preCount === 'number' && (zeroIsData ? preCount >= 0 : preCount > 0);
@@ -228,9 +199,7 @@
 			};
 		});
 
-		const missingCodes = hasDistribution
-			? [...distributionData.keys()].filter((c) => !knownCodes.has(c))
-			: [];
+		const missingCodes = overlay ? [...overlay.keys()].filter((c) => !knownCodes.has(c)) : [];
 
 		const range = computeRange(counts, zeroIsData);
 		const values = counts.slice();
@@ -243,11 +212,11 @@
 	// Quantile classification, computed once per data change rather than per polygon.
 	const classBreaks = $derived(
 		classification === 'quantile'
-			? computeQuantileBreaks(enriched.values, classCount, zeroIsData)
+			? computeQuantileBreaks(enriched.values, CLASS_COUNT, zeroIsData)
 			: []
 	);
 	const classPalette = $derived(
-		classification === 'quantile' ? classColors(effectiveColors, classCount) : []
+		classification === 'quantile' ? classColors(rampColors, CLASS_COUNT) : []
 	);
 
 	// ---------------------------------------------------------------------------
@@ -283,8 +252,8 @@
 
 		const features: ProjectedFeature[] = fc.features.map((f: Feature) => {
 			const props = f.properties ?? {};
-			const code = getRegionCode(props);
-			const name = getRegionName(props);
+			const code = regionCodeOf(props);
+			const name = regionNameOf(props);
 			const rawCount = props.unique_count;
 			const count = typeof rawCount === 'number' ? rawCount : null;
 			const hasData = Boolean(props.has_data);
@@ -380,8 +349,31 @@
 	// Auto-fit / focus to bounds of regions
 	// ---------------------------------------------------------------------------
 
+	/**
+	 * Regions on the date line (Fiji, the Aleutians) have parts at both edges of the map, and a
+	 * frame around all of them is the whole world. For those, the largest part stands for the rest.
+	 */
+	function mainPart(feature: Feature): Feature {
+		const { pg } = computed;
+		const { geometry } = feature;
+		if (geometry?.type !== 'MultiPolygon') return feature;
+		const [[x0], [x1]] = pg.bounds(feature);
+		if (x1 - x0 < width / 2) return feature;
+
+		const parts: Feature[] = (geometry.coordinates as unknown[]).map((coordinates) => ({
+			type: 'Feature',
+			properties: feature.properties,
+			geometry: { type: 'Polygon', coordinates }
+		}));
+		return parts.reduce((a, b) => (pg.area(b) > pg.area(a) ? b : a));
+	}
+
 	/** Fit the viewport to the union of the given features' bounds. */
-	function fitToFeatures(features: FeatureCollection['features'], padding = 0.9): boolean {
+	function fitToFeatures(
+		features: FeatureCollection['features'],
+		padding = 0.9,
+		maxScale = 20
+	): boolean {
 		if (!svgEl || features.length === 0) return false;
 		const { pg } = computed;
 		let x0 = Infinity,
@@ -400,7 +392,7 @@
 		if (!isFinite(x0) || x1 <= x0 || y1 <= y0 || width <= 0 || height <= 0) return false;
 		const scale = Math.max(
 			1,
-			Math.min(20, padding * Math.min(width / (x1 - x0), height / (y1 - y0)))
+			Math.min(maxScale, padding * Math.min(width / (x1 - x0), height / (y1 - y0)))
 		);
 		const tx = (width - scale * (x0 + x1)) / 2;
 		const ty = (height - scale * (y0 + y1)) / 2;
@@ -410,7 +402,7 @@
 	}
 
 	$effect(() => {
-		if (!svgEl || !autoFitBounds) return;
+		if (!svgEl) return;
 		// Fit to the whole geography, not to whichever features currently carry data. A filter
 		// changes only the colouring, so refitting on the data-bearing subset made the map jump
 		// a few pixels whenever the filtered set covered a different bounding box — switching to
@@ -421,7 +413,11 @@
 			mapReady = true;
 			return;
 		}
-		fitToFeatures(features);
+		const focused =
+			focusSelected && selectedRegion
+				? features.filter((feature) => regionCodeOf(feature.properties) === selectedRegion)
+				: [];
+		if (!fitToFeatures(focused.map(mainPart), 0.5, FOCUS_MAX_ZOOM)) fitToFeatures(features);
 		mapReady = true;
 	});
 
@@ -456,7 +452,13 @@
 		const ro = new ResizeObserver((entries) => {
 			const r = entries[0].contentRect;
 			if (r.width <= 0 || r.height <= 0) return;
-			if (r.width === width && r.height === height) return;
+			if (r.width === width && r.height === height) {
+				// Back at the size already drawn: nothing to re-project, so drop the pending resize
+				// and show the map again — no later change to width/height would do it.
+				clearTimeout(settleTimer);
+				mapReady = true;
+				return;
+			}
 
 			// Fade out on the first frame of a resize, then re-project when it stops.
 			mapReady = false;
@@ -504,139 +506,147 @@
 	}
 </script>
 
+<!-- The legend sits over the map; on phones, where it would hide a third of it, below. -->
 <div
-	class="relative h-full w-full overflow-hidden transition-opacity duration-300 {mapReady
+	class="relative h-full w-full transition-opacity duration-300 max-md:h-auto {mapReady
 		? 'opacity-100'
 		: 'opacity-0'}"
-	bind:this={containerEl}
 >
-	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-	<svg
-		bind:this={svgEl}
-		{width}
-		{height}
-		role="img"
-		aria-label="Choropleth map of botanical regions"
-		class="block"
-		onmouseleave={hideTooltip}
+	<div
+		class="relative h-full w-full overflow-hidden max-md:h-[min(62vw,40dvh)] max-md:landscape:h-[min(31vw,45dvh)]"
+		bind:this={containerEl}
 	>
-		<rect {width} {height} fill="#ffffff" />
+		<svg
+			bind:this={svgEl}
+			{width}
+			{height}
+			role="img"
+			aria-label="Choropleth map of botanical regions"
+			class="block"
+			onmouseleave={hideTooltip}
+		>
+			<rect {width} {height} fill="#ffffff" />
 
-		<!--
+			<!--
 			transform is set directly by d3-zoom on every scroll/drag frame,
 			bypassing Svelte's reactive system for maximum fluidity.
 		-->
-		<g bind:this={innerG}>
-			<!-- 1. Base fills + thin boundary strokes -->
-			{#each projectedFeatures as feature (feature.code ?? feature.name)}
-				{@const isSelected = feature.code !== null && feature.code === selectedRegion}
-				<!-- svelte-ignore a11y_click_events_have_key_events -->
-				<path
-					d={feature.d}
-					fill={classification === 'quantile'
-						? classFillColor(feature.count, classBreaks, classPalette, palette.noData, zeroIsData)
-						: computeFillColor(
-								feature.count,
-								countRange,
-								effectiveColors,
-								palette.noData,
-								zeroIsData
-							)}
-					fill-opacity={classification === 'quantile'
-						? isSelected
-							? 0.7
-							: 1
-						: isSelected
-							? 0.5
-							: 0.7}
-					stroke="#000000"
-					stroke-width="0.5"
-					stroke-opacity="0.3"
-					stroke-linejoin="round"
-					cursor={feature.hasData ? 'pointer' : 'default'}
-					role={feature.hasData ? 'button' : undefined}
-					aria-label={feature.hasData && feature.count !== null
-						? `${feature.name}: ${formatValue(feature.count)}`
-						: undefined}
-					onmousemove={(event) => {
-						if (!feature.hasData) return;
-						hoveredCode = feature.code;
-						showTooltip(event, feature);
-					}}
-					onmouseleave={() => {
-						hoveredCode = null;
-					}}
-					onclick={() => handleClick(feature)}
-				/>
-			{/each}
-
-			<!-- 2. Selected region — fill overlay + border, both on top of all base fills -->
-			{#if selectedRegion}
-				{@const sf = projectedFeatures.find((f) => f.code === selectedRegion && f.hasData)}
-				{#if sf}
-					<path
-						d={sf.d}
-						fill={effectiveSelectedFill}
-						fill-opacity={selectedFillOpacity}
-						stroke={effectiveSelectedColor}
-						stroke-width={selectedStrokeWidth}
-						stroke-linejoin="round"
-						pointer-events="none"
-					/>
-				{/if}
-			{/if}
-
-			<!-- 3. Hover border — skip when the hovered region is already selected -->
-			{#if effectiveHovered && effectiveHovered !== selectedRegion}
-				{@const hf = projectedFeatures.find((f) => f.code === effectiveHovered)}
-				{#if hf}
-					<path
-						d={hf.d}
-						fill="none"
-						stroke={effectiveHoverColor}
-						stroke-width="2"
-						stroke-linejoin="round"
-						pointer-events="none"
-					/>
-				{/if}
-			{/if}
-
-			<!-- 4. Labels — always in the DOM, d3 toggles opacity directly to avoid DOM churn -->
-			<g bind:this={labelsG} opacity="0" pointer-events="none" style="transition: opacity 0.2s;">
+			<g bind:this={innerG}>
+				<!-- 1. Base fills + thin boundary strokes -->
 				{#each projectedFeatures as feature (feature.code ?? feature.name)}
-					{#if feature.hasData && isFinite(feature.centroid[0]) && isFinite(feature.centroid[1])}
-						<text
-							x={feature.centroid[0]}
-							y={feature.centroid[1]}
-							font-size="3"
-							text-anchor="middle"
-							dominant-baseline="central"
-							fill="#1e293b"
-							style="user-select: none;">{feature.name}</text
-						>
-					{/if}
+					{@const isSelected = feature.code !== null && feature.code === selectedRegion}
+					<path
+						d={feature.d}
+						fill={classification === 'quantile'
+							? classFillColor(feature.count, classBreaks, classPalette, palette.noData, zeroIsData)
+							: computeFillColor(feature.count, countRange, rampColors, palette.noData, zeroIsData)}
+						fill-opacity={classification === 'quantile'
+							? isSelected
+								? 0.7
+								: 1
+							: isSelected
+								? 0.5
+								: 0.7}
+						stroke="#000000"
+						stroke-width="0.5"
+						vector-effect={focusSelected ? 'non-scaling-stroke' : undefined}
+						stroke-opacity="0.3"
+						stroke-linejoin="round"
+						cursor={feature.hasData ? 'pointer' : 'default'}
+						role={feature.hasData ? 'button' : undefined}
+						aria-label={feature.hasData && feature.count !== null
+							? `${feature.name}: ${formatValue(feature.count)}`
+							: undefined}
+						onmousemove={(event) => {
+							if (!feature.hasData) return;
+							hoveredCode = feature.code;
+							showTooltip(event, feature);
+						}}
+						onmouseleave={() => {
+							hoveredCode = null;
+							// Moving on to a region with no data would otherwise leave this one's tooltip up.
+							hideTooltip();
+						}}
+						onclick={() => handleClick(feature)}
+					/>
 				{/each}
-			</g>
-		</g>
-	</svg>
 
-	{#if tooltip}
-		<div
-			class="pointer-events-none absolute z-20 rounded-lg bg-slate-900 px-3 py-2 text-white shadow-xl"
-			style="left: {tooltip.x + tooltipOffset}px; top: {tooltip.y + tooltipOffset}px;"
-		>
-			<div class="text-sm font-semibold">{tooltip.name}</div>
-			<div class="text-xs text-slate-300">
-				{#if tooltip.hasData && tooltip.count !== null}
-					{valueLabel}: <span class="font-medium text-white">{formatValue(tooltip.count)}</span>
-				{:else}
-					<span class="font-medium text-white">No data</span>
+				<!-- 2. Selected region — fill overlay + border, both on top of all base fills -->
+				{#if selectedRegion}
+					{@const sf = projectedFeatures.find((f) => f.code === selectedRegion && f.hasData)}
+					{#if sf}
+						<path
+							d={sf.d}
+							fill={palette.selectedFill}
+							fill-opacity={SELECTED_FILL_OPACITY}
+							stroke={palette.selected}
+							stroke-width={SELECTED_STROKE_WIDTH}
+							vector-effect={focusSelected ? 'non-scaling-stroke' : undefined}
+							stroke-linejoin="round"
+							pointer-events="none"
+						/>
+					{/if}
 				{/if}
-			</div>
-		</div>
-	{/if}
 
-	{#if showLegend && countRange.max > 0}
+				<!-- 3. Hover border — skip when the hovered region is already selected -->
+				{#if effectiveHovered && effectiveHovered !== selectedRegion}
+					{@const hf = projectedFeatures.find((f) => f.code === effectiveHovered)}
+					{#if hf}
+						<path
+							d={hf.d}
+							fill="none"
+							stroke={palette.hover}
+							stroke-width="2"
+							vector-effect={focusSelected ? 'non-scaling-stroke' : undefined}
+							stroke-linejoin="round"
+							pointer-events="none"
+						/>
+					{/if}
+				{/if}
+
+				<!-- 4. Labels, except where the map is too small to fit them — always in the DOM, d3 toggles opacity directly to avoid DOM churn -->
+				<g
+					bind:this={labelsG}
+					class={focusSelected ? 'hidden' : undefined}
+					opacity="0"
+					pointer-events="none"
+					style="transition: opacity 0.2s;"
+				>
+					{#each projectedFeatures as feature (feature.code ?? feature.name)}
+						{#if feature.hasData && isFinite(feature.centroid[0]) && isFinite(feature.centroid[1])}
+							<text
+								x={feature.centroid[0]}
+								y={feature.centroid[1]}
+								font-size="3"
+								text-anchor="middle"
+								dominant-baseline="central"
+								fill="#1e293b"
+								style="user-select: none;">{feature.name}</text
+							>
+						{/if}
+					{/each}
+				</g>
+			</g>
+		</svg>
+
+		{#if tooltip}
+			<div
+				class="pointer-events-none absolute z-20 rounded-lg bg-slate-900 px-3 py-2 text-white shadow-xl"
+				style="left: {tooltip.x + TOOLTIP_OFFSET}px; top: {tooltip.y + TOOLTIP_OFFSET}px;"
+			>
+				<div class="text-sm font-semibold">{tooltip.name}</div>
+				<div class="text-xs text-slate-300">
+					{#if tooltip.hasData && tooltip.count !== null}
+						{valueLabel}: <span class="font-medium text-white">{formatValue(tooltip.count)}</span>
+					{:else}
+						<span class="font-medium text-white">No data</span>
+					{/if}
+				</div>
+			</div>
+		{/if}
+	</div>
+
+	{#if countRange.max > 0 && !(focusSelected && selectedRegion)}
 		<Legend
 			min={countRange.min}
 			mid={countRange.mid}
@@ -645,7 +655,7 @@
 			subtitle={legendSubtitle}
 			format={formatValue}
 			position={legendPosition}
-			colors={effectiveColors}
+			colors={rampColors}
 			steps={classification === 'quantile'
 				? { breaks: classBreaks, palette: classPalette }
 				: undefined}

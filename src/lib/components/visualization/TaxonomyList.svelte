@@ -7,6 +7,7 @@
 	} from '$lib/components/hierarchy';
 	import TaxonSchedaDialog from '$lib/components/taxon/TaxonSchedaDialog.svelte';
 	import type { SchedaView } from '$lib/components/taxon/TaxonScheda.svelte';
+	import { formatCount } from '$lib/utils/format';
 	import type { HierarchyEntryBadge, HierarchyEntryModel } from '$lib/types/hierarchy';
 	import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '$lib/types/taxonomy';
 
@@ -18,7 +19,6 @@
 		onToggleExpanded?: (node: TaxonomyNodeNormalized) => void;
 		loadingNodeIds?: Set<string>;
 		onNodeSelect?: (node: TaxonomyNodeNormalized, path: string) => void;
-		class?: string;
 		isNodeClickable?: (node: TaxonomyNodeNormalized) => boolean;
 		selectedNodeId?: string;
 		getNodeBadges?: (node: TaxonomyNodeNormalized) => readonly HierarchyEntryBadge[] | undefined;
@@ -33,7 +33,6 @@
 		onToggleExpanded,
 		loadingNodeIds,
 		onNodeSelect,
-		class: className = '',
 		isNodeClickable,
 		selectedNodeId: externalSelectedNodeId,
 		getNodeBadges,
@@ -68,12 +67,6 @@
 		schedaTrigger = trigger ?? null;
 		schedaTaxon = node;
 	}
-
-	$effect(() => {
-		if (externalSelectedNodeId !== undefined && externalSelectedNodeId !== selectedId) {
-			selectedId = externalSelectedNodeId;
-		}
-	});
 
 	function safelyEvaluateNodePredicate(
 		node: TaxonomyNodeNormalized,
@@ -118,7 +111,7 @@
 			title: node.name,
 			subtitle: node.authors,
 			subtitleDisplay: node.authors ? 'inline' : undefined,
-			count: hasKids ? node.childCount : undefined,
+			count: hasKids ? formatCount(node.count) : undefined,
 			badges,
 			selected,
 			expandable: hasKids,
@@ -202,7 +195,7 @@
 		{@const childIds = node.childrenIds}
 		{@const hasKids = node.childrenLoaded ? childIds.length > 0 : node.childCount > 0}
 		{@const expanded = expandedIds.has(nodeId)}
-		{@const selected = selectedId === nodeId || externalSelectedNodeId === nodeId}
+		{@const selected = (externalSelectedNodeId ?? selectedId) === nodeId}
 		{@const isClickable = safelyEvaluateNodePredicate(node, isNodeClickable, 'clickability')}
 		{@const appearance = getNodeAppearance(node)}
 		{@const badges = getNodeBadgesFor(node)}
@@ -226,12 +219,9 @@
 		)}
 		{@const isLoading = loadingNodeIds?.has(nodeId) ?? false}
 
-		<li
-			class="m-0 list-none p-0"
-			role="treeitem"
-			aria-expanded={hasKids ? expanded : undefined}
-			aria-selected={selected}
-		>
+		<!-- A plain nested list: the row inside is the control and carries the expanded state.
+		     Tree roles would promise arrow-key navigation this list does not implement. -->
+		<li class="m-0 list-none p-0">
 			<HierarchyEntryRow
 				entry={speciesInteraction?.entry ?? entry}
 				preset={taxonomyBrowserPreset}
@@ -265,10 +255,9 @@
 	{/if}
 {/snippet}
 
-<div class="flex h-full flex-col overflow-hidden bg-slate-50 {className}">
+<div class="flex h-full flex-col overflow-hidden bg-slate-50">
 	<ul
 		class="m-0 flex-1 list-none overflow-x-hidden overflow-y-auto px-2 pb-8"
-		role="tree"
 		aria-label="Taxonomy hierarchy"
 	>
 		{#each visibleRootIds as visibleRootId (visibleRootId)}

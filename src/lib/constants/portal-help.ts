@@ -1,7 +1,5 @@
 import {
 	Bug,
-	Dna,
-	Filter,
 	Flame,
 	FlaskConical,
 	Globe,
@@ -9,7 +7,6 @@ import {
 	PawPrint,
 	Pill,
 	Skull,
-	TreeDeciduous,
 	Users,
 	Wheat
 } from 'lucide-svelte';
@@ -191,10 +188,3 @@ export const ADDITIONAL_USE_CATEGORIES = ABOUT_USE_CATEGORIES.filter(
 	(category): category is (typeof ABOUT_USE_CATEGORIES)[number] & { key: SpeciesUseKey } =>
 		Boolean(category.key) && category.key !== 'humanFood'
 );
-
-export const HELP_SECTION_ICONS = {
-	useCategories: Filter,
-	lifeForm: TreeDeciduous,
-	cwr: Dna,
-	distribution: Globe
-} as const;

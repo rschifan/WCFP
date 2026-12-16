@@ -1,4 +1,4 @@
-import type { SpeciesUseKey, SpeciesUses } from './species';
+import type { SpeciesUseKey } from './species';
 
 /**
  * Type definitions for taxonomy data and visualization
@@ -94,6 +94,8 @@ export interface TaxonomyNodeNormalized {
 	hasDistribution?: boolean;
 	distributionAreaCount?: number;
 	traits?: TaxonomyTraitEntry;
+	/** The species' name, on a genus that holds exactly one. */
+	onlySpecies?: string;
 	/**
 	 * Depth of this node in the tree, starting at 0 for the root.
 	 * Used for efficient rank inference without recomputing depth.
@@ -118,16 +120,13 @@ export interface TaxonomyFilters {
 	geographicOnly: boolean;
 	lifeforms: Set<string>;
 	uses: Set<SpeciesUseKey>;
-	/** Region-scoped only: restrict to taxa with this occurrence status. */
-	occurrenceStatus: OccurrenceStatusFilter | null;
 }
 
 export function createEmptyTaxonomyFilters(): TaxonomyFilters {
 	return {
 		geographicOnly: false,
 		lifeforms: new Set(),
-		uses: new Set(),
-		occurrenceStatus: null
+		uses: new Set()
 	};
 }
 
@@ -146,6 +145,7 @@ export interface TaxonomyBootstrapPayload {
 	rootId: string;
 	startFromId: string;
 	expandedIds: string[];
+	/** Most common first. */
 	availableLifeforms: string[];
 	nodes: TaxonomyNodeNormalized[];
 }
@@ -155,29 +155,17 @@ export interface TaxonomyChildrenPayload {
 	nodes: TaxonomyNodeNormalized[];
 }
 
+export interface TaxonomyFamiliesPayload {
+	nodes: TaxonomyNodeNormalized[];
+}
+
 export interface TaxonomyQueryPayload {
 	rootId: string;
 	startFromId: string;
 	expandedIds: string[];
 	nodes: TaxonomyNodeNormalized[];
-}
-
-/**
- * Species enriched with full taxonomy
- */
-export interface EnrichedSpecies {
-	wcfpId: number;
-	name: string;
-	authors: string;
-	family: string;
-	genus: string;
-	kingdom: string;
-	phylum: string;
-	class: string;
-	order: string;
-	lifeform?: string;
-	cwr?: boolean;
-	uses?: SpeciesUses;
-	sourceLink?: string;
-	referencesAll?: string[];
+	/** True when more taxa matched than the server returns; `nodes` is then only part of them. */
+	truncated: boolean;
+	/** Taxa that matched before the cap. */
+	totalMatches: number;
 }

@@ -5,10 +5,7 @@ import XLSX from 'xlsx';
 import { getConnection, query as runQuery } from './database';
 import { mapTaxonomyNodeRow, queryTaxonomyRows, type TaxonomyNodeRow } from './queries';
 import type { SpeciesUseKey } from '$lib/types/species';
-import {
-	USE_COLUMN_BY_KEY,
-	WCFP_WORKSHEET_NAME
-} from '../../../scripts/lib/wcfp-workbook.js';
+import { USE_COLUMN_BY_KEY, WCFP_WORKSHEET_NAME } from '../../../scripts/lib/wcfp-workbook.js';
 
 // Sheet name and use-column mapping are imported, not re-declared: this suite exists to catch
 // a source/database divergence, and a second copy of the mapping would drift silently past it.
@@ -90,10 +87,8 @@ function buildExpectedSpeciesUseIndex(): Map<string, Set<SpeciesUseKey>> {
 }
 
 describe.runIf(HAS_RUNTIME_DATA)('taxonomy runtime data integration', () => {
-	it(
-		'matches workbook-derived uses for 10 deterministic random taxonomy species nodes',
-		async () => {
-			expect.assertions(2);
+	it('matches workbook-derived uses for 10 deterministic random taxonomy species nodes', async () => {
+		expect.assertions(2);
 
 		const expectedIndex = buildExpectedSpeciesUseIndex();
 		const candidatePaths = [...expectedIndex.keys()]
@@ -138,7 +133,9 @@ describe.runIf(HAS_RUNTIME_DATA)('taxonomy runtime data integration', () => {
 					WHERE path = ?`,
 					[pathKey]
 				);
-				const actualUses = [...(rows[0] ? mapTaxonomyNodeRow(rows[0]).traits?.uses ?? [] : [])].sort();
+				const actualUses = [
+					...(rows[0] ? (mapTaxonomyNodeRow(rows[0]).traits?.uses ?? []) : [])
+				].sort();
 				const expectedUses = [...(expectedIndex.get(pathKey) ?? new Set())].sort();
 
 				if (JSON.stringify(actualUses) !== JSON.stringify(expectedUses)) {
@@ -150,9 +147,7 @@ describe.runIf(HAS_RUNTIME_DATA)('taxonomy runtime data integration', () => {
 		}
 
 		expect(mismatches).toEqual([]);
-		},
-		30_000
-	);
+	}, 30_000);
 
 	it('stores no trait payloads for non-species taxonomy rows', async () => {
 		expect.assertions(1);
@@ -178,30 +173,26 @@ describe.runIf(HAS_RUNTIME_DATA)('taxonomy runtime data integration', () => {
 		}
 	});
 
-	it(
-		'applies taxonomy use filters against species truth and returns ancestors without traits',
-		async () => {
-			expect.assertions(4);
+	it('applies taxonomy use filters against species truth and returns ancestors without traits', async () => {
+		expect.assertions(4);
 
-			const expectedIndex = buildExpectedSpeciesUseIndex();
-			const conn = await getConnection();
+		const expectedIndex = buildExpectedSpeciesUseIndex();
+		const conn = await getConnection();
 
-			try {
-				const rows = await queryTaxonomyRows(conn, { uses: ['humanFood'] });
-				const nodes = rows.map((row) => mapTaxonomyNodeRow(row));
-				const speciesNodes = nodes.filter((node) => node.rank === 'species');
-				const higherRankNodes = nodes.filter((node) => node.rank !== 'species');
+		try {
+			const { rows } = await queryTaxonomyRows(conn, { uses: ['humanFood'] });
+			const nodes = rows.map((row) => mapTaxonomyNodeRow(row));
+			const speciesNodes = nodes.filter((node) => node.rank === 'species');
+			const higherRankNodes = nodes.filter((node) => node.rank !== 'species');
 
-				expect(speciesNodes.length).toBeGreaterThan(0);
-				expect(higherRankNodes.length).toBeGreaterThan(0);
-				expect(
-					speciesNodes.every((node) => expectedIndex.get(node.path ?? '')?.has('humanFood') === true)
-				).toBe(true);
-				expect(higherRankNodes.every((node) => node.traits === undefined)).toBe(true);
-			} finally {
-				conn.close();
-			}
-		},
-		30_000
-	);
+			expect(speciesNodes.length).toBeGreaterThan(0);
+			expect(higherRankNodes.length).toBeGreaterThan(0);
+			expect(
+				speciesNodes.every((node) => expectedIndex.get(node.path ?? '')?.has('humanFood') === true)
+			).toBe(true);
+			expect(higherRankNodes.every((node) => node.traits === undefined)).toBe(true);
+		} finally {
+			conn.close();
+		}
+	}, 30_000);
 });

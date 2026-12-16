@@ -10,7 +10,7 @@
 	 * or family has only a distribution, so it gets the map and no tab bar.
 	 */
 	import { Tabs } from '@skeletonlabs/skeleton-svelte';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { ChevronRight, ExternalLink } from 'lucide-svelte';
 	import TaxonomyDistributionMap from '$lib/components/map/TaxonomyDistributionMap.svelte';
 	import ReferenceList from '$lib/components/references/ReferenceList.svelte';
@@ -20,6 +20,7 @@
 	import { APP_MAP_PALETTE } from '$lib/constants/palette';
 	import { getSourceCitation, getSourceLinkLabel } from '$lib/utils/species/source-link';
 	import { formatCount } from '$lib/utils/format';
+	import { isPhone } from '$lib/utils/viewport';
 	import type { Species } from '$lib/types/species';
 	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
 	import type { FeatureCollection } from 'geojson';
@@ -39,6 +40,8 @@
 		taxon: TaxonomyNodeNormalized;
 		/** The full record. Present for species, null while it loads and for higher taxa. */
 		species?: Species | null;
+		/** Why the record could not be loaded; the overview then offers a retry, not a spinner. */
+		speciesError?: string | null;
 		distribution: DistributionState;
 		/** The shared region geometry, whose features may carry a null geometry. */
 		geoJSON?: RegionFeatureCollection | null;
@@ -48,18 +51,22 @@
 		/** Absolute or root-relative URL for the copy-link control. Omitted for higher taxa. */
 		permalink?: string | null;
 		titleId: string;
+		/** Where a family or genus in the header leads, on phones. Plain text without it. */
+		groupHref?: (name: string) => string;
 	}
 
 	let {
 		taxon,
 		species = null,
+		speciesError = null,
 		distribution,
 		geoJSON = null,
 		view,
 		onViewChange,
 		onRetryDistribution,
 		permalink = null,
-		titleId
+		titleId,
+		groupHref
 	}: Props = $props();
 
 	const isSpecies = $derived(taxon.rank === 'species');
@@ -98,17 +105,21 @@
 	/** Every recorded field, stated once. Omitted rows mean "not recorded", not "not shown". */
 	const facts = $derived.by(() => {
 		if (!species) return [];
-		const rows: Array<{ label: string; value: string }> = [
-			{ label: 'WCFP ID', value: String(species.wcfpId) },
-			{ label: 'Family', value: species.family }
+		// On phones the header names the family and genus a line above, and the ID goes last.
+		const rows: Array<{ label: string; value: string; class?: string }> = [
+			{ label: 'WCFP ID', value: String(species.wcfpId), class: 'max-md:order-last' },
+			{ label: 'Family', value: species.family, class: 'max-md:hidden' }
 		];
-		if (species.genus) rows.push({ label: 'Genus', value: species.genus });
+		if (species.genus) {
+			rows.push({ label: 'Genus', value: species.genus, class: 'max-md:hidden' });
+		}
 		if (species.lifeform) rows.push({ label: 'Life form', value: species.lifeform });
 		rows.push({ label: 'Crop wild relative', value: species.cwr ? 'Yes' : 'No' });
 		if (areaCount > 0) {
 			rows.push({
 				label: 'Recorded areas',
-				value: `${formatCount(areaCount)} worldwide`
+				value: `${formatCount(areaCount)} worldwide`,
+				class: 'max-md:order-first'
 			});
 		}
 		return rows;
@@ -212,7 +223,7 @@
 		{/if}
 
 		<div
-			class="aspect-[1000/620] max-h-[45dvh] w-full overflow-hidden rounded-container border border-surface-200-800"
+			class="aspect-[1000/620] max-h-[45dvh] w-full overflow-hidden rounded-container border border-surface-200-800 max-md:aspect-auto max-md:max-h-none"
 		>
 			<!-- The map skips null geometries; only the geojson type insists they cannot occur. -->
 			<TaxonomyDistributionMap
@@ -251,11 +262,11 @@
 							</summary>
 							<ul class="columns-1 gap-4 px-3 py-2 text-xs sm:columns-2 lg:columns-3">
 								{#each areas as area (area.code)}
-									<li class="break-inside-avoid py-0.5">
+									<li class="break-inside-avoid py-0.5 max-md:py-0">
 										<!-- Same destination as clicking the region on the main map. -->
 										<a
-											href={`${base}/map/${area.code}`}
-											class="app-accent-text-hover text-surface-800-200 hover:underline"
+											href={resolve('/map/[region]', { region: area.code })}
+											class="app-accent-text-hover text-surface-800-200 hover:underline max-md:flex max-md:min-h-11 max-md:items-center max-md:text-sm"
 										>
 											{area.name}
 										</a>
@@ -271,7 +282,15 @@
 {/snippet}
 
 {#snippet overviewPane()}
-	{#if !species}
+	{#if !species && speciesError}
+		<div class="flex h-full min-h-[20dvh] flex-col items-center justify-center gap-3 text-center">
+			<p class="font-medium">Unable to load the record</p>
+			<p class="text-sm text-surface-600-400">{speciesError}</p>
+			{#if onRetryDistribution}
+				<button type="button" class="btn preset-tonal" onclick={onRetryDistribution}>Retry</button>
+			{/if}
+		</div>
+	{:else if !species}
 		<div class="flex h-full min-h-[20dvh] items-center justify-center">
 			<div
 				class="size-8 animate-spin rounded-full border-2 border-surface-200-800 border-t-surface-600-400"
@@ -279,29 +298,38 @@
 		</div>
 	{:else}
 		<!-- The facts list is the only place a field appears; the header carries identity alone. -->
-		<dl class="mb-6 divide-y divide-surface-200-800">
-			{#each facts as fact (fact.label)}
-				<div class="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:gap-4">
-					<dt class="text-xs text-surface-600-400 sm:w-40 sm:shrink-0">{fact.label}</dt>
-					<dd class="text-sm">{fact.value}</dd>
-				</div>
-			{/each}
-		</dl>
-
-		{#if recordedUses.length > 0}
-			<p class="mb-2 text-xs text-surface-600-400">
-				Uses — {recordedUses.length} of {totalUseCategories} categories
-			</p>
-			<div class="mb-6 flex flex-wrap gap-1.5">
-				{#each recordedUses as use (use.label)}
-					{@const Icon = use.icon}
-					<span class="chip preset-tonal-primary text-xs">
-						<Icon class="size-3.5" aria-hidden="true" />
-						<span>{use.label}</span>
-					</span>
+		<div class="flex flex-col">
+			<dl
+				class="mb-6 divide-y divide-surface-200-800 max-md:order-last max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:divide-y-0"
+			>
+				{#each facts as fact (fact.label)}
+					<div
+						class="flex flex-col gap-0.5 py-2.5 md:flex-row md:items-baseline md:gap-4 max-md:py-1.5 {fact.class ??
+							''}"
+					>
+						<dt class="text-xs text-surface-600-400 md:w-40 md:shrink-0">{fact.label}</dt>
+						<dd class="text-sm">{fact.value}</dd>
+					</div>
 				{/each}
-			</div>
-		{/if}
+			</dl>
+
+			{#if recordedUses.length > 0}
+				<div>
+					<p class="mb-2 text-xs text-surface-600-400">
+						Uses — {recordedUses.length} of {totalUseCategories} categories
+					</p>
+					<div class="mb-6 flex flex-wrap gap-1.5 max-md:mb-3">
+						{#each recordedUses as use (use.label)}
+							{@const Icon = use.icon}
+							<span class="chip preset-tonal-primary text-xs">
+								<Icon class="size-3.5" aria-hidden="true" />
+								<span>{use.label}</span>
+							</span>
+						{/each}
+					</div>
+				</div>
+			{/if}
+		</div>
 
 		<!--
 			References only. The registry record is cited in the header, where it is also the link,
@@ -329,10 +357,23 @@
 				class="mb-2 flex flex-wrap items-center gap-1 text-xs text-surface-600-400"
 			>
 				{#each lineage as rank, index (rank)}
+					<!-- Phones show family and genus only; the ranks above them took two lines. -->
+					{@const near = index >= lineage.length - 2}
 					{#if index > 0}
-						<ChevronRight class="size-3" aria-hidden="true" />
+						<ChevronRight
+							class="size-3 {index >= lineage.length - 1 ? '' : 'max-md:hidden'}"
+							aria-hidden="true"
+						/>
 					{/if}
-					<span class={index >= lineage.length - 2 ? 'text-surface-700-300' : ''}>{rank}</span>
+					{#if near && groupHref && isPhone.current}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- the host resolves it -->
+						<a href={groupHref(rank)} class="py-3 text-sm text-surface-700-300 underline">{rank}</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{:else}
+						<span class={near ? 'text-surface-700-300 max-md:text-sm' : 'max-md:hidden'}
+							>{rank}</span
+						>
+					{/if}
 				{/each}
 			</nav>
 		{/if}
@@ -392,8 +433,10 @@
 			class="mt-4 flex min-h-0 flex-1 flex-col"
 		>
 			<Tabs.List class="shrink-0">
-				<Tabs.Trigger value="overview">Overview</Tabs.Trigger>
-				<Tabs.Trigger value="distribution">Geographical distribution</Tabs.Trigger>
+				<Tabs.Trigger value="overview" class="max-md:px-2">Overview</Tabs.Trigger>
+				<Tabs.Trigger value="distribution" class="max-md:px-2"
+					>Geographical distribution</Tabs.Trigger
+				>
 				<Tabs.Indicator />
 			</Tabs.List>
 			<!--

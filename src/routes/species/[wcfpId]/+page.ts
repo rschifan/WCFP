@@ -10,10 +10,11 @@ import type { Species } from '$lib/types/species';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, url, fetch }) => {
-	const wcfpId = Number.parseInt(params.wcfpId, 10);
-	if (!Number.isInteger(wcfpId) || wcfpId <= 0) {
-		error(400, 'A WCFP ID is a positive integer.');
+	// The whole segment, not its leading digits: /species/12abc is not species 12.
+	if (!/^[1-9]\d{0,14}$/.test(params.wcfpId)) {
+		error(404, `No species at /species/${params.wcfpId}.`);
 	}
+	const wcfpId = Number(params.wcfpId);
 
 	// Both requests are independent, and the map is as much the point as the record.
 	const [speciesResponse, distributionResponse] = await Promise.all([

@@ -1,6 +1,5 @@
 export type HierarchyEntryIcon = typeof import('lucide-svelte').Search;
 
-export type HierarchyEntryActionKind = 'button' | 'link';
 export type HierarchyEntryActionTone = 'accent' | 'neutral' | 'subtle' | 'inline';
 export type HierarchyEntryBadgeKind = 'info' | 'status';
 export type HierarchyEntryBadgeTone =
@@ -25,10 +24,6 @@ export interface HierarchyEntryAction {
 	label?: string;
 	ariaLabel?: string;
 	icon?: HierarchyEntryIcon;
-	kind: HierarchyEntryActionKind;
-	href?: string;
-	target?: string;
-	rel?: string;
 	tooltip?: string;
 	tone?: HierarchyEntryActionTone;
 	visible?: boolean;

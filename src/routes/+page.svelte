@@ -152,7 +152,7 @@
 		</section>
 	</main>
 
-	<footer class="shrink-0">
+	<div class="shrink-0">
 		<Footer />
-	</footer>
+	</div>
 </div>

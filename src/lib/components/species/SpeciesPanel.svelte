@@ -13,17 +13,17 @@
 		onClose?: () => void;
 	}
 
-	let {
-		regionCode,
-		regionName,
-		onClose
-	}: Props = $props();
+	let { regionCode, regionName, onClose }: Props = $props();
 
 	const occurrence = fromStore(occurrenceFilterStore);
 
+	// Its own derived value: the store also emits when only the counts change, and a new source
+	// object resets the browser — search text, filters and expanded rows included.
+	const status = $derived(occurrence.current.status);
+
 	const browserSource = $derived.by<TaxonomyBrowserSource | null>(() => {
 		const code = regionCode?.trim();
-		return code ? createRegionTaxonomySource(code, occurrence.current.status) : null;
+		return code ? createRegionTaxonomySource(code, status) : null;
 	});
 </script>
 

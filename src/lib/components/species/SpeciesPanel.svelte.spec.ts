@@ -1,7 +1,7 @@
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import SpeciesPanelHarness from './SpeciesPanelHarness.svelte';
+import SpeciesPanel from './SpeciesPanel.svelte';
 
 function createBootstrapPayload(familyName: string) {
 	return {
@@ -48,7 +48,8 @@ describe('SpeciesPanel shared search state', () => {
 	const genusId = `${familyId}/genus/hydrodictyon`;
 	let target: HTMLDivElement | null = null;
 
-	beforeEach(() => {
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
 		target = document.createElement('div');
 		document.body.appendChild(target);
 
@@ -185,7 +186,7 @@ describe('SpeciesPanel shared search state', () => {
 	it('resets the shared search input when the region changes', async () => {
 		expect.assertions(3);
 
-		const view = render(SpeciesPanelHarness, {
+		const view = render(SpeciesPanel, {
 			target: target ?? document.body,
 			props: {
 				regionCode: 'RGA',
@@ -210,7 +211,7 @@ describe('SpeciesPanel shared search state', () => {
 	it('opens the scheda from a species row in the region panel', async () => {
 		expect.assertions(3);
 
-		render(SpeciesPanelHarness, {
+		render(SpeciesPanel, {
 			target: target ?? document.body,
 			props: {
 				regionCode: 'RGA',

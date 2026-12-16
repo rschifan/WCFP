@@ -46,13 +46,16 @@ export interface TaxonDistribution {
 	areaCount: number;
 }
 
-export function buildDistributionUrl(node: TaxonomyNodeNormalized): string | null {
+function buildDistributionUrl(node: TaxonomyNodeNormalized): string | null {
 	if (node.rank === 'species' && typeof node.wcfpId === 'number') {
 		return `${base}/api/v1/distribution?rank=species&wcfp_id=${node.wcfpId}`;
 	}
 
 	if (VALID_API_RANKS.has(node.rank)) {
-		return `${base}/api/v1/distribution?rank=${encodeURIComponent(node.rank)}&name=${encodeURIComponent(node.name)}`;
+		// The node id lets the server count this node's own descendants: a name is not unique in
+		// the tree. Region trees carry ids the server does not know and are matched by name.
+		const params = new URLSearchParams({ rank: node.rank, name: node.name, node: node.id });
+		return `${base}/api/v1/distribution?${params}`;
 	}
 
 	return null;

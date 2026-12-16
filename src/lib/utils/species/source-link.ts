@@ -32,7 +32,7 @@ export function getSourceLinkLabel(url: string | null | undefined): string {
  * bare URL. Each registry puts it somewhere different — a path segment for IPNI, Tropicos and
  * GBIF, a query parameter for AlgaeBase.
  */
-export function getSourceRecordId(url: string | null | undefined): string | null {
+function getSourceRecordId(url: string | null | undefined): string | null {
 	if (!url) return null;
 
 	try {

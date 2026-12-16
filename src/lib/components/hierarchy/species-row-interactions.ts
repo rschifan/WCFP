@@ -42,7 +42,6 @@ function buildMapAction(title: string, mapAction?: SpeciesMapActionConfig): Hier
 	return [
 		{
 			id: OPEN_MAP_ACTION_ID,
-			kind: 'button',
 			label: areaLabel,
 			ariaLabel: `Open the distribution map for ${title}, ${areaLabel}`,
 			tooltip: `Open the distribution map for ${title}`,

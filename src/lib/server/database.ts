@@ -1,27 +1,26 @@
 /**
  * DuckDB singleton — READ_ONLY connection pool.
  *
- * Schema (created by scripts/build-duckdb.js):
- *   species            wcfp_id (PK), taxon_name, authors, family, genus,
- *                      kingdom, phylum, class, order, lifeform, cwr,
- *                      use_* boolean flags, source_link, references_all,
- *                      uses_total
- *   distribution       code + wcfp_id (PK), FK → species, occurrence_status,
- *                      introduced / extinct / location_doubtful flags
- *   regions            code (PK), area, country, iso_alpha2, iso_alpha3,
- *                      continent_code, continent, region_code, region,
- *                      unique_count_published, percentage, flora_richness,
- *                      pct_of_flora, geom
- *   region_stats       code (PK), total_species, family_count (pre-aggregated)
- *   region_top_families  code, family, cnt, rank (top 10 per region)
+ * Schema (created by scripts/build-duckdb.js; the columns the server depends on are listed in
+ * scripts/check-db-schema.js, which the deploy runs against the live file):
+ *   species                  one row per taxon: names, higher taxonomy, lifeform, cwr,
+ *                            cultivated, use_* flags, references
+ *   distribution             code + wcfp_id, occurrence_status
+ *   regions                  code, area, WGSRPD hierarchy, flora_richness, pct_of_flora, geom
+ *   region_stats             per-region totals
+ *   region_family_taxonomy   per-region family rows of the tree
+ *   region_genus_taxonomy    per-region genus rows of the tree
+ *   taxonomy_nodes           the global tree: one row per root/family/genus/species node
+ *   taxonomy_closure         ancestor/descendant pairs of that tree
  *
  * Regions are keyed by TDWG Level-3 code throughout. `area` is a display label taken from the
  * published dataset — names change between vintages, codes do not.
  *
- * Opened once at first request; reused for the lifetime of the process.
- * Each request opens its own lightweight Connection and closes it in finally.
+ * Opened at first request and reused for the lifetime of the process. A missing or unreadable
+ * file is not cached: the next request tries again.
  */
 
+import { existsSync } from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
 
@@ -36,29 +35,35 @@ const DB_PATH = DB_PATH_ENV
 // ── Singleton ────────────────────────────────────────────────────────────────
 
 let _db: import('duckdb').Database | null = null;
-// Guard against simultaneous first-request races
-let _dbInitializing = false;
+
+function openFailure(reason: string): Error {
+	return new Error(
+		`Failed to open DuckDB at "${DB_PATH}". ` +
+			`Run "pnpm build:db" to generate the database. ` +
+			`Original error: ${reason}`
+	);
+}
 
 function getDB(): import('duckdb').Database {
 	if (_db) return _db;
-	if (_dbInitializing) {
-		// Spin briefly — only possible on true parallel first requests
-		throw new Error('Database is initializing, please retry');
+
+	// The driver opens asynchronously and its constructor never throws, so a missing file would
+	// otherwise be cached as a handle on which every later query fails.
+	if (!existsSync(DB_PATH)) {
+		throw openFailure('file not found');
 	}
-	_dbInitializing = true;
-	try {
-		_db = new duckdb.Database(DB_PATH, { access_mode: 'READ_ONLY' });
-		return _db;
-	} catch (err) {
-		_dbInitializing = false;
-		throw new Error(
-			`Failed to open DuckDB at "${DB_PATH}". ` +
-				`Run "pnpm build:db" to generate the database. ` +
-				`Original error: ${err instanceof Error ? err.message : String(err)}`
-		);
-	} finally {
-		_dbInitializing = false;
-	}
+
+	const db = new duckdb.Database(DB_PATH, { access_mode: 'READ_ONLY' }, (err) => {
+		if (!err) return;
+		// Not a usable handle: forget it, so the next request opens again rather than failing
+		// until the process is restarted.
+		if (_db === db) _db = null;
+		// Connections already pooled belong to the dead handle.
+		drainPool();
+		console.error(openFailure(err.message));
+	});
+	_db = db;
+	return db;
 }
 
 // ── Connection ───────────────────────────────────────────────────────────────
@@ -126,7 +131,7 @@ export function releaseConnection(conn: import('duckdb').Connection): void {
 }
 
 /** Drain and close all pooled connections (called on DB reset). */
-export function drainPool(): void {
+function drainPool(): void {
 	let conn: import('duckdb').Connection | undefined;
 	while ((conn = _pool.pop())) {
 		conn.close();
@@ -196,18 +201,6 @@ export function query<T>(
 		conn.all(sql, ...params, (err: Error | null, rows: unknown[]) => {
 			if (err) reject(err);
 			else resolve(normalizeBigInt(rows) as T[]);
-		});
-	});
-}
-
-/**
- * Execute a SQL statement (no return value).
- */
-export function run(conn: import('duckdb').Connection, sql: string): Promise<void> {
-	return new Promise((resolve, reject) => {
-		conn.run(sql, (err: Error | null) => {
-			if (err) reject(err);
-			else resolve();
 		});
 	});
 }

@@ -16,14 +16,10 @@
 		title?: string;
 		subtitle?: string;
 		position?: Position;
-		className?: string;
 		colors?: LegendColors;
-		showLevelLabels?: boolean;
-		maxDigits?: number;
 		/** Overrides the compact integer formatting — a share is not a count. */
 		format?: (value: number) => string;
 		noDataColor?: string;
-		noDataLabel?: string;
 		/**
 		 * Present when the map classifies rather than stretches a ramp: one swatch per class,
 		 * labelled with the class boundaries. `breaks` holds the interior edges, so there is
@@ -47,13 +43,9 @@
 		title = 'Legend',
 		subtitle,
 		position = 'top',
-		className = '',
 		colors = { low: '#e5f5e0', mid: '#a1d99b', high: '#31a354' },
-		showLevelLabels = false,
-		maxDigits = 4,
 		format,
 		noDataColor,
-		noDataLabel = 'No data',
 		steps,
 		categories,
 		showTitle = true
@@ -68,11 +60,21 @@
 		}`
 	);
 	const positionClass = $derived(
-		position === 'bottom-left' ? 'bottom-4 left-4' : position === 'bottom' ? 'bottom-2' : 'top-6'
+		position === 'bottom-left'
+			? 'bottom-4 left-4 max-md:static'
+			: position === 'bottom'
+				? 'bottom-2 max-md:static'
+				: 'top-6'
 	);
-	const centerClass = $derived(position === 'bottom-left' ? '' : 'left-1/2 -translate-x-1/2');
+	const centerClass = $derived(
+		position === 'bottom-left'
+			? ''
+			: position === 'bottom'
+				? 'left-1/2 -translate-x-1/2 max-md:translate-x-0'
+				: 'left-1/2 -translate-x-1/2'
+	);
 	const fmt = $derived((value: number) =>
-		format ? format(value) : formatCountMaxDigits(value, maxDigits)
+		format ? format(value) : formatCountMaxDigits(value, 4)
 	);
 	const gradientStyle = $derived(
 		`background: linear-gradient(to right, ${colors.low} 0%, ${colors.mid} 50%, ${colors.high} 100%);`
@@ -80,12 +82,17 @@
 </script>
 
 <div
-	class={`absolute ${centerClass} ${positionClass} z-10 ${className}`}
+	class={`absolute ${centerClass} ${positionClass} z-10`}
 	role="group"
 	aria-label={title}
 	aria-describedby={subtitle ? subtitleId : undefined}
 >
-	<div class="flex items-center gap-4 rounded-xl bg-white px-3 py-3 shadow-xl">
+	<div
+		class="flex flex-col gap-2 rounded-xl bg-white px-3 py-3 shadow-xl sm:flex-row sm:items-center sm:gap-4 {position !==
+		'top'
+			? 'max-md:flex-col max-md:items-stretch max-md:gap-1.5 max-md:rounded-none max-md:px-4 max-md:py-2 max-md:shadow-none'
+			: ''}"
+	>
 		<!-- Swatch legends label themselves, so the heading is dropped rather than repeated. -->
 		{#if showTitle}
 			<div class="min-w-0">
@@ -113,21 +120,27 @@
 				</div>
 			{:else if steps}
 				<!-- Equal-count classes: the swatches are the scale, so no gradient and no midpoint. -->
-				<div class="flex w-60">
+				<div class="flex w-80 max-w-[calc(100vw-3.5rem)]">
 					{#each steps.palette as color, index (index)}
 						<div class="h-2 flex-1" style={`background-color: ${color};`}></div>
 					{/each}
 				</div>
-				<div class="flex w-60 text-[10px] text-slate-600">
-					<span class="flex-1 text-left tabular-nums">{fmt(min)}</span>
-					{#each steps.breaks as value, index (index)}
-						<span class="flex-1 text-right tabular-nums">{fmt(value)}</span>
+				<div class="flex w-80 max-w-[calc(100vw-3.5rem)] text-[10px] text-slate-600">
+					<!-- One cell per swatch, each labelled with its own upper bound, so every number sits
+					     under the edge it names; the minimum hangs off the left edge of the first. -->
+					{#each [...steps.breaks, max] as value, index (index)}
+						<span class="relative flex-1 text-right tabular-nums">
+							{#if index === 0}<span class="absolute left-0">{fmt(min)}</span>{/if}
+							{fmt(value)}
+						</span>
 					{/each}
-					<span class="flex-1 text-right tabular-nums">{fmt(max)}</span>
 				</div>
 			{:else}
 				<div class="relative">
-					<div class="h-2 w-60" style={gradientStyle}></div>
+					<div
+						class="h-2 w-60 {position === 'top' ? '' : 'max-md:w-full'}"
+						style={gradientStyle}
+					></div>
 					<div class="absolute top-1/2 left-0 h-2 w-px -translate-y-1/2 bg-slate-800"></div>
 					<div class="absolute top-1/2 left-1/2 h-2 w-px -translate-y-1/2 bg-slate-800"></div>
 					<div class="absolute top-1/2 right-0 h-2 w-px -translate-y-1/2 bg-slate-800"></div>
@@ -136,21 +149,12 @@
 				<div class="grid grid-cols-3 text-xs text-slate-600">
 					<div class="justify-self-start text-left">
 						<div class="font-bold text-slate-700">{fmt(min)}</div>
-						{#if showLevelLabels}
-							<div class="text-slate-500">Low</div>
-						{/if}
 					</div>
 					<div class="text-center">
 						<div class="font-bold text-slate-700">{fmt(mid)}</div>
-						{#if showLevelLabels}
-							<div class="text-slate-500">Medium</div>
-						{/if}
 					</div>
 					<div class="justify-self-end text-right">
 						<div class="font-bold text-slate-700">{fmt(max)}</div>
-						{#if showLevelLabels}
-							<div class="text-slate-500">High</div>
-						{/if}
 					</div>
 				</div>
 			{/if}
@@ -162,7 +166,7 @@
 						style={`background-color: ${noDataColor};`}
 						aria-hidden="true"
 					></span>
-					<span>{noDataLabel}</span>
+					<span>No data</span>
 				</div>
 			{/if}
 		</div>

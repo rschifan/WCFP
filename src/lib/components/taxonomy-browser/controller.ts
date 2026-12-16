@@ -68,6 +68,7 @@ export function createTaxonomyBrowserController(
 	const browseExpandedIdsStore = writable<Set<string>>(new Set());
 	const queryExpandedIdsStore = writable<Set<string>>(new Set());
 	const loadingNodeIdsStore = writable<Set<string>>(new Set());
+	const childrenErrorStore = writable<string | null>(null);
 	const searchInput = createSearchInputState({ debounceMs });
 	const searchController = createAsyncSearchController<TaxonomyQueryPayload>();
 
@@ -101,6 +102,7 @@ export function createTaxonomyBrowserController(
 		browseExpandedIdsStore.set(new Set());
 		queryExpandedIdsStore.set(new Set());
 		loadingNodeIdsStore.set(new Set());
+		childrenErrorStore.set(null);
 	}
 
 	function applyBootstrapPayload(payload: {
@@ -169,7 +171,10 @@ export function createTaxonomyBrowserController(
 
 	const queryRequestStore = derived(
 		[browseDataStore, searchInput.debouncedQuery, filtersStore],
-		([$browseData, $debouncedQuery, $filters]): { requestKey: string; query: TaxonomyBrowserQuery } | null => {
+		([$browseData, $debouncedQuery, $filters]): {
+			requestKey: string;
+			query: TaxonomyBrowserQuery;
+		} | null => {
 			if (!$browseData || !currentSource) {
 				return null;
 			}
@@ -220,18 +225,20 @@ export function createTaxonomyBrowserController(
 		queryExpandedIdsStore.set(new Set());
 	});
 
-	async function loadChildren(node: TaxonomyNodeNormalized) {
+	/** False when the children are not there to show, so the row must stay collapsed. */
+	async function loadChildren(node: TaxonomyNodeNormalized): Promise<boolean> {
 		if (!currentSource) {
-			return;
+			return false;
 		}
 
 		const browseData = get(browseDataStore);
 		const loadingNodeIds = get(loadingNodeIdsStore);
 
 		if (!browseData || loadingNodeIds.has(node.id) || childAbortControllers.has(node.id)) {
-			return;
+			return false;
 		}
 
+		childrenErrorStore.set(null);
 		const controller = new AbortController();
 		childAbortControllers.set(node.id, controller);
 		loadingNodeIdsStore.set(new Set([...loadingNodeIds, node.id]));
@@ -239,15 +246,24 @@ export function createTaxonomyBrowserController(
 		try {
 			const payload = await currentSource.loadChildren(node.id, controller.signal);
 			if (controller.signal.aborted) {
-				return;
+				return false;
 			}
 
 			const currentBrowseData = get(browseDataStore);
 			if (!currentBrowseData) {
-				return;
+				return false;
 			}
 
 			browseDataStore.set(mergeTaxonomyChildren(currentBrowseData, node.id, payload.nodes));
+			childrenErrorStore.set(null);
+			return true;
+		} catch (error) {
+			// An abort is the caller moving on (new region, new status), not a failure.
+			if (!controller.signal.aborted) {
+				console.error('[taxonomy] Could not load children:', error);
+				childrenErrorStore.set(`Could not load the taxa under ${node.name}. Try again.`);
+			}
+			return false;
 		} finally {
 			childAbortControllers.delete(node.id);
 			const nextLoadingNodeIds = cloneSet(get(loadingNodeIdsStore));
@@ -275,8 +291,8 @@ export function createTaxonomyBrowserController(
 			return;
 		}
 
-		if (node.childCount > 0 && !node.childrenLoaded) {
-			await loadChildren(node);
+		if (node.childCount > 0 && !node.childrenLoaded && !(await loadChildren(node))) {
+			return;
 		}
 
 		const updated = cloneSet(get(browseExpandedIdsStore));
@@ -286,16 +302,18 @@ export function createTaxonomyBrowserController(
 
 	function setFilters(filters: TaxonomyFilters) {
 		filtersStore.set(filters);
+		childrenErrorStore.set(null);
 	}
+
+	// A failed expand is old news once the search text changes.
+	const stopClearingChildrenError = searchInput.debouncedQuery.subscribe(() =>
+		childrenErrorStore.set(null)
+	);
 
 	const hasActiveQueryStore = derived(
 		[searchInput.debouncedQuery, filtersStore],
 		([$debouncedQuery, $filters]) =>
-			$debouncedQuery.trim().length > 0 ||
-			$filters.geographicOnly ||
-			$filters.lifeforms.size > 0 ||
-			$filters.uses.size > 0 ||
-			$filters.occurrenceStatus !== null
+			hasTaxonomyBrowserQuery({ q: $debouncedQuery, filters: $filters })
 	);
 
 	const activeDataStore = derived(
@@ -313,6 +331,13 @@ export function createTaxonomyBrowserController(
 	const activeLoadingNodeIdsStore = derived(
 		[hasActiveQueryStore, loadingNodeIdsStore],
 		([$hasActiveQuery, $loadingNodeIds]) => ($hasActiveQuery ? EMPTY_SET : $loadingNodeIds)
+	);
+
+	/** Total matches when the server returned only part of them; null otherwise. */
+	const truncatedTotalStore = derived(
+		[hasActiveQueryStore, searchController.result],
+		([$hasActiveQuery, $result]) =>
+			$hasActiveQuery && $result?.truncated ? $result.totalMatches : null
 	);
 
 	const hasNoResultsStore = derived(
@@ -339,6 +364,7 @@ export function createTaxonomyBrowserController(
 		currentSource = null;
 		resetRuntime();
 		searchController.destroy();
+		stopClearingChildrenError();
 		searchInput.destroy();
 		unsubscribeQueryRequest();
 		unsubscribeSearchResult();
@@ -359,6 +385,8 @@ export function createTaxonomyBrowserController(
 		searchError: searchController.error,
 		hasActiveQuery: hasActiveQueryStore as Readable<boolean>,
 		hasNoResults: hasNoResultsStore as Readable<boolean>,
+		truncatedTotal: truncatedTotalStore as Readable<number | null>,
+		childrenError: { subscribe: childrenErrorStore.subscribe },
 		activeExpandedIds: activeExpandedIdsStore as Readable<Set<string>>,
 		activeLoadingNodeIds: activeLoadingNodeIdsStore as Readable<Set<string>>,
 		summary: summaryStore as Readable<TaxonomyBrowserSummary>,

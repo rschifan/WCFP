@@ -1,16 +1,19 @@
 import { resetDatabase, borrowConnection, releaseConnection } from './database.js';
+import { buildExpandedIds, finalizeProjectedNodes } from './taxonomy-projection.js';
 import {
 	getInitialTaxonomyRows,
 	getTaxonomyAvailableLifeforms,
 	getTaxonomyChildrenRows,
+	getTaxonomyFamilyRows,
 	getTaxonomyStartNodeId,
 	mapTaxonomyNodeRow,
+	MATCH_LIMIT,
 	queryTaxonomyRows
 } from './queries.js';
 import type {
 	TaxonomyBootstrapPayload,
 	TaxonomyChildrenPayload,
-	TaxonomyNodeNormalized,
+	TaxonomyFamiliesPayload,
 	TaxonomyQueryPayload
 } from '$lib/types/taxonomy';
 import type { SpeciesUseKey } from '$lib/types/species';
@@ -67,45 +70,6 @@ async function withTaxonomySchemaRecovery<T>(operation: () => Promise<T>): Promi
 	}
 }
 
-function finalizeProjectedNodes(
-	rows: readonly ReturnType<typeof mapTaxonomyNodeRow>[],
-	options: { forceLoaded?: boolean } = {}
-) {
-	const includedIds = new Set(rows.map((row) => row.id));
-	const parentsWithIncludedChildren = new Set<string>();
-
-	for (const row of rows) {
-		if (row.parentId && includedIds.has(row.parentId)) {
-			parentsWithIncludedChildren.add(row.parentId);
-		}
-	}
-
-	return rows.map((row) => ({
-		...row,
-		childrenLoaded:
-			options.forceLoaded === true
-				? true
-				: row.childCount === 0 || parentsWithIncludedChildren.has(row.id)
-	}));
-}
-
-function buildExpandedIds(nodes: readonly TaxonomyNodeNormalized[], startFromId: string): string[] {
-	const includedIds = new Set(nodes.map((node) => node.id));
-	const expanded = new Set<string>();
-
-	for (const node of nodes) {
-		if (node.parentId && includedIds.has(node.parentId)) {
-			expanded.add(node.parentId);
-		}
-	}
-
-	if (!includedIds.has(startFromId)) {
-		return [];
-	}
-
-	return [...expanded].filter((id) => id !== ROOT_ID || startFromId === ROOT_ID);
-}
-
 async function loadTaxonomyMeta(): Promise<TaxonomyRuntimeMeta> {
 	return withTaxonomySchemaRecovery(async () => {
 		const conn = borrowConnection();
@@ -160,7 +124,7 @@ async function loadTaxonomyBootstrap(): Promise<TaxonomyBootstrapPayload> {
 			return {
 				rootId: meta.rootId,
 				startFromId: meta.startFromId,
-				expandedIds: buildExpandedIds(nodes, meta.startFromId),
+				expandedIds: buildExpandedIds(nodes, meta.startFromId, ROOT_ID),
 				availableLifeforms: meta.availableLifeforms,
 				nodes
 			};
@@ -213,6 +177,19 @@ export async function getTaxonomyChildren(parentId: string): Promise<TaxonomyChi
 	return promise;
 }
 
+export async function getTaxonomyFamilies(): Promise<TaxonomyFamiliesPayload> {
+	return withTaxonomySchemaRecovery(async () => {
+		const conn = borrowConnection();
+
+		try {
+			const rows = await getTaxonomyFamilyRows(conn);
+			return { nodes: rows.map((row) => mapTaxonomyNodeRow(row)) };
+		} finally {
+			releaseConnection(conn);
+		}
+	});
+}
+
 export async function queryTaxonomy(params: {
 	q?: string;
 	geographicOnly?: boolean;
@@ -227,13 +204,13 @@ export async function queryTaxonomy(params: {
 		const t2 = Date.now();
 
 		try {
-			const rows = await queryTaxonomyRows(conn, params);
+			const { rows, total } = await queryTaxonomyRows(conn, params);
 			const t3 = Date.now();
 			const nodes = finalizeProjectedNodes(
 				rows.map((row) => mapTaxonomyNodeRow(row)),
 				{ forceLoaded: true }
 			);
-			const expandedIds = buildExpandedIds(nodes, meta.startFromId);
+			const expandedIds = buildExpandedIds(nodes, meta.startFromId, ROOT_ID);
 			const t4 = Date.now();
 
 			console.log(
@@ -244,7 +221,9 @@ export async function queryTaxonomy(params: {
 				rootId: meta.rootId,
 				startFromId: meta.startFromId,
 				expandedIds,
-				nodes
+				nodes,
+				truncated: total > MATCH_LIMIT,
+				totalMatches: total
 			};
 		} finally {
 			releaseConnection(conn);

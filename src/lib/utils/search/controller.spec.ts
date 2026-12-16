@@ -106,4 +106,49 @@ describe('search controller helpers', () => {
 
 		searchController.destroy();
 	});
+
+	it('drops a slower request when the text returns to the result already shown', async () => {
+		expect.assertions(3);
+
+		// "ros" answered, "rosa" still loading, then the last letter deleted: the box says "ros",
+		// so the "rosa" answer must not replace what is on screen.
+		const searchController = createAsyncSearchController<string>();
+		let finishSlow: (value: string) => void = () => {};
+
+		await searchController.execute('ros', async () => 'ros');
+		const slow = searchController.execute(
+			'rosa',
+			() => new Promise<string>((resolve) => (finishSlow = resolve))
+		);
+		await searchController.execute('ros', async () => 'unexpected');
+
+		expect(get(searchController.status)).toBe('success');
+
+		finishSlow('rosa');
+		await slow;
+
+		expect(get(searchController.result)).toBe('ros');
+		expect(get(searchController.status)).toBe('success');
+
+		searchController.destroy();
+	});
+
+	it('retries a request whose last attempt failed', async () => {
+		expect.assertions(3);
+
+		const searchController = createAsyncSearchController<string>();
+		const executor = vi
+			.fn<() => Promise<string>>()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValueOnce('rosa');
+
+		await searchController.execute('rosa', executor);
+		expect(get(searchController.status)).toBe('error');
+
+		await searchController.execute('rosa', executor);
+		expect(executor).toHaveBeenCalledTimes(2);
+		expect(get(searchController.result)).toBe('rosa');
+
+		searchController.destroy();
+	});
 });

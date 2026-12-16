@@ -1,31 +1,20 @@
-/**
- * GET /api/v1/regions/facets            — taxa per occurrence status, worldwide
- * GET /api/v1/regions/facets?region=ITA — the same, scoped to one region
- *
- * Feeds the counts beside each option in the filter rail. Showing how large a bucket is before
- * it is clicked is what makes the filter answer a question rather than just narrow a list.
- */
-
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import { borrowConnection, releaseConnection } from '$lib/server/database.js';
+import { CACHE_PUBLIC_1H, parseRegionCode } from '$lib/server/params.js';
 import { getStatusFacets } from '$lib/server/queries.js';
+import { assertRegionExists } from '$lib/server/region-taxonomy.js';
 import type { Connection } from 'duckdb';
 
 export const GET = async ({ url }: { url: URL }) => {
-	const raw = (url.searchParams.get('region') ?? '').trim().toUpperCase();
-
-	if (raw && !/^[A-Z]{3}$/.test(raw)) {
-		error(400, { message: 'region must be a three-letter TDWG Level-3 code' });
-	}
+	const raw = url.searchParams.get('region')?.trim() ?? '';
+	const region = raw ? parseRegionCode(raw) : null;
+	if (region) await assertRegionExists(region);
 
 	let conn: Connection | undefined;
 	try {
 		conn = borrowConnection();
-		const facets = await getStatusFacets(conn, raw || null);
-		return json(
-			{ region: raw || null, data: facets },
-			{ headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' } }
-		);
+		const data = await getStatusFacets(conn, region);
+		return json({ region, data }, { headers: CACHE_PUBLIC_1H });
 	} finally {
 		if (conn) releaseConnection(conn);
 	}

@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { regionCodeOf, regionNameOf } from '$lib/stores/region-geometry';
 	import type { FeatureCollection, GeoJsonProperties } from 'geojson';
 	import { geoPath } from 'd3-geo';
 	import { fitFocus } from '$lib/map/projection';
 	import Legend from '../Legend.svelte';
-	import { APP_MAP_PALETTE, type MapPalette } from '$lib/constants/palette';
+	import { APP_MAP_PALETTE } from '$lib/constants/palette';
 	import {
 		computeFillColor,
 		occurrenceFillColor,
@@ -22,8 +23,6 @@
 		 * was introduced. Supplying this switches the map and its legend to categories.
 		 */
 		occurrenceData?: Map<string, OccurrenceStatusFilter>;
-		palette?: MapPalette;
-		showLegend?: boolean;
 	}
 
 	interface TooltipState {
@@ -54,13 +53,9 @@
 	const VIEWBOX_HEIGHT = 620;
 	const PADDING = 28;
 
-	let {
-		geoJSON,
-		distributionData,
-		occurrenceData,
-		palette = APP_MAP_PALETTE,
-		showLegend = true
-	}: Props = $props();
+	let { geoJSON, distributionData, occurrenceData }: Props = $props();
+
+	const palette = APP_MAP_PALETTE;
 
 	let tooltip = $state<TooltipState | null>(null);
 
@@ -80,32 +75,6 @@
 		return (raw && typeof raw === 'object' ? raw : {}) as MapFeatureProperties;
 	}
 
-	function getRegionCode(raw?: GeoJsonProperties | null): string | null {
-		const props = toProps(raw);
-		if (typeof props.LEVEL3_COD === 'string' && props.LEVEL3_COD) {
-			return props.LEVEL3_COD;
-		}
-
-		if (typeof props.code === 'string' && props.code) {
-			return props.code;
-		}
-
-		return null;
-	}
-
-	function getRegionName(raw?: GeoJsonProperties | null): string {
-		const props = toProps(raw);
-		if (typeof props.LEVEL3_NAM === 'string' && props.LEVEL3_NAM) {
-			return props.LEVEL3_NAM;
-		}
-
-		if (typeof props.area === 'string' && props.area) {
-			return props.area;
-		}
-
-		return 'Unknown';
-	}
-
 	function fillColor(feature: ProjectedFeature, range: ValueRange): string {
 		if (isCategorical) {
 			return occurrenceFillColor(feature.status, palette.occurrence, palette.noData);
@@ -119,7 +88,7 @@
 
 		const baseFeatures = geoJSON.features.map((feature, index) => {
 			const props = toProps(feature.properties);
-			const code = getRegionCode(props);
+			const code = regionCodeOf(props);
 			const count = code ? (distributionData.get(code) ?? null) : null;
 			const status = code ? (occurrenceData?.get(code) ?? null) : null;
 			// Whichever map is being drawn decides what "has data" means. In categorical mode the
@@ -135,7 +104,7 @@
 
 			return {
 				id: code ?? `feature-${index}`,
-				name: getRegionName(props),
+				name: regionNameOf(props),
 				count,
 				status,
 				hasData,
@@ -195,10 +164,11 @@
 	}
 </script>
 
-<div class="relative h-full w-full overflow-hidden bg-white">
+<!-- As on the world map, the legend goes below on phones rather than over half the map. -->
+<div class="relative h-full w-full overflow-hidden bg-white max-md:h-auto">
 	<svg
 		viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
-		class="h-full w-full"
+		class="h-full w-full max-md:h-auto max-md:max-h-[45dvh]"
 		role="img"
 		aria-label="Taxonomy distribution map"
 	>
@@ -241,7 +211,7 @@
 		</div>
 	{/if}
 
-	{#if showLegend && isCategorical && legendCategories.length > 0}
+	{#if isCategorical && legendCategories.length > 0}
 		<Legend
 			min={0}
 			mid={0}
@@ -251,7 +221,7 @@
 			position="bottom"
 			categories={legendCategories}
 		/>
-	{:else if showLegend && !isCategorical && countRange.max > 0}
+	{:else if !isCategorical && countRange.max > 0}
 		<Legend
 			min={countRange.min}
 			mid={countRange.mid}

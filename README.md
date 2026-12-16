@@ -4,18 +4,18 @@ A SvelteKit application for exploring and visualizing the World Checklist of Foo
 
 ## Features
 
-- Interactive taxonomy tree visualization for food plants
-- Species distribution mapping using WCFP data
-- Geographic data exploration with TDWG regions
-- Food plant use categories and characteristics
-- Responsive design with modern UI
+- World map of the 367 TDWG Level-3 botanical regions, coloured by food plant count, by occurrence status, or by share of each area's flora
+- A region's taxa as a family → genus → species tree, with search and filters by life form and use
+- The whole checklist as one searchable tree
+- A page per species: record, uses, references and distribution map
 
 ## Development Setup
 
 ### Prerequisites
 
-- Node.js 20 or higher
-- pnpm (recommended) or npm
+- Node.js 22 or higher
+- pnpm 9 (`corepack enable` picks the version pinned in `package.json`)
+- For the browser tests: `pnpm exec playwright install chromium`
 
 ### Installation
 
@@ -32,12 +32,8 @@ A SvelteKit application for exploring and visualizing the World Checklist of Foo
    pnpm install
    ```
 
-3. Set up environment variables:
-
-   ```bash
-   cp .env.example .env
-   # Edit .env with your configuration
-   ```
+3. Environment variables are optional in development; the defaults work. See
+   [Environment Variables](#environment-variables).
 
 4. **Obtain source data files** (required for preprocessing):
 
@@ -68,13 +64,14 @@ A SvelteKit application for exploring and visualizing the World Checklist of Foo
    published in the paper. Regions are keyed by TDWG Level-3 code throughout; area names are
    display labels taken from the published dataset, never join keys.
 
-6. Verify the result against the published dataset:
+6. `pnpm refresh:data` ends by verifying the result against the published dataset. To run that
+   check alone:
 
    ```bash
    pnpm verify:data
    ```
 
-   This re-reads the source files independently of the database and asserts the figures the
+   It re-reads the source files independently of the database and asserts the figures the
    portal displays — taxon, genus and family totals, per-area counts, occurrence-status tallies,
    and the use flags. A renamed workbook column degrades silently to `false`/`Unknown` rather
    than erroring, so this check is what catches it.
@@ -89,16 +86,22 @@ A SvelteKit application for exploring and visualizing the World Checklist of Foo
 
 ## Available Scripts
 
-- `pnpm dev` - Start development server
+- `pnpm dev` - Start the development server
 - `pnpm build` - Build for production
-- `pnpm preview` - Preview production build locally
-- `pnpm lint` - Run linting checks
-- `pnpm check` - Run TypeScript type checking
-- `pnpm test` - Run tests
+- `pnpm preview` - Preview the production build locally
+- `pnpm lint` - Prettier and ESLint checks
+- `pnpm check` - Svelte and TypeScript type checking
+- `pnpm test` - Run the tests once (server tests in Node, component tests in Chromium)
+- `pnpm test:unit` - The same tests in watch mode
 - `pnpm format` - Format code with Prettier
-- `pnpm refresh:data` - Rebuild the DuckDB database used at runtime
-- `pnpm build:db` - Rebuild `data/wcfp.duckdb`
+- `pnpm refresh:data` - Rebuild the database and the region search index, then verify them
+- `pnpm build:db` - Rebuild `data/wcfp.duckdb` only
+- `pnpm build:geo-aliases` - Rebuild the region search index only
 - `pnpm verify:data` - Check the built database against the published dataset
+- `pnpm build:full` - `refresh:data`, then `build`
+
+Tests named `*.data.spec.ts` read `data/wcfp.duckdb` and are skipped when it is absent, which is
+the case in CI.
 
 ## Building for Production
 
@@ -110,127 +113,98 @@ The production build will be output to the `build/` directory as an adapter-node
 
 ## Deployment
 
-### Automated Deployment via GitHub Actions
+The application runs as a Node server (`node build`) behind a reverse proxy, and reads one DuckDB
+file. Code and database are shipped separately, because the database is not in git.
 
-The project includes automated CI/CD pipelines:
+### Code: GitHub Actions
 
-- **CI Pipeline**: Runs on every push and pull request
-  - Tests code quality (lint, type check)
-  - Runs test suite
-  - Builds the project
-  - [![CI](https://github.com/rschifan/WCFP/workflows/CI/badge.svg)](https://github.com/rschifan/WCFP/actions/workflows/ci.yml)
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request: lint, type
+  check, tests, build.
+  [![CI](https://github.com/rschifan/WCFP/workflows/CI/badge.svg)](https://github.com/rschifan/WCFP/actions/workflows/ci.yml)
+- **Deploy** ([`deploy.yml`](.github/workflows/deploy.yml)) runs on a self-hosted runner on the
+  web server, after CI has passed for a push to `main` of this repository (or when started by
+  hand). It builds, checks that the live database has every column the new code queries, stages
+  the release in `/srv/wcfp/releases/`, repoints the `/srv/wcfp/current` symlink, restarts the
+  service, and rolls back if the health check fails. No SSH keys or secrets are involved.
+  [![Deploy](https://github.com/rschifan/WCFP/workflows/Deploy/badge.svg)](https://github.com/rschifan/WCFP/actions/workflows/deploy.yml)
 
-- **Deploy Pipeline**: Runs on push to `main` branch
-  - Builds the project
-  - Deploys the Node server bundle to the web server
-  - [![Deploy](https://github.com/rschifan/WCFP/workflows/Deploy/badge.svg)](https://github.com/rschifan/WCFP/actions/workflows/deploy.yml)
+[`scripts/setup-runner.sh`](scripts/setup-runner.sh) registers that runner; it is run once per
+host.
 
-### Setting Up Automated Deployment
+### Database: `scripts/deploy-ssh.sh`
 
-1. **Prepare SSH Key**:
-   - Generate an SSH key pair **without a passphrase** (required for CI/CD):
+A release that needs a rebuilt database (a new column, corrected data) is shipped from a
+maintainer's machine with [`scripts/deploy-ssh.sh`](scripts/deploy-ssh.sh). It uploads the current
+commit's build together with `data/wcfp.duckdb`, verifies the checksum and the schema on the
+host, swaps both, and rolls both back if the health check fails. Ship the database this way
+**before** merging code that depends on it: the Deploy workflow refuses to activate a release
+the live database does not satisfy.
 
-     ```bash
-     ssh-keygen -t ed25519 -a 100 -C "github-actions-deploy" -f ~/.ssh/deploy_key -N ""
-     ```
-
-     - `-t ed25519`: Use Ed25519 algorithm (recommended, more secure)
-     - `-a 100`: Number of KDF rounds (security hardening)
-     - `-N ""`: Empty passphrase (required for automated workflows)
-     - `-f ~/.ssh/deploy_key`: Output file path
-
-   - Add the **public key** to your server's `~/.ssh/authorized_keys`:
-     ```bash
-     ssh-copy-id -i ~/.ssh/deploy_key.pub user@your-server.com
-     ```
-     Or manually:
-     ```bash
-     cat ~/.ssh/deploy_key.pub | ssh user@your-server.com "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
-     ```
-   - Copy the **private key** content to GitHub Secrets:
-
-     ```bash
-     cat ~/.ssh/deploy_key
-     ```
-
-     - Copy the **entire output**, including:
-       - `-----BEGIN OPENSSH PRIVATE KEY-----` (or `-----BEGIN RSA PRIVATE KEY-----`)
-       - All lines of the key
-       - `-----END OPENSSH PRIVATE KEY-----` (or `-----END RSA PRIVATE KEY-----`)
-     - **Important**: Make sure you're copying the PRIVATE key (not the `.pub` file)
-     - Ensure no extra spaces or line breaks are added
-
-2. **Configure GitHub Secrets**:
-   - Go to your repository on GitHub
-   - Navigate to Settings → Secrets and variables → Actions
-   - Add the following secrets:
-     - `SSH_PRIVATE_KEY` - Your full SSH private key (including `-----BEGIN` and `-----END` lines)
-     - `SSH_HOST` - Your server hostname or IP address
-     - `SSH_USERNAME` - SSH username
-     - `SSH_PORT` - SSH port (default: 22, optional)
-     - `SSH_REMOTE_PATH` - Remote directory path on server (e.g., `/var/www/html`)
-
-3. **Deploy**:
-   - Push to the `main` branch to trigger automatic deployment
-   - Or use the "Run workflow" button in GitHub Actions for manual deployment
-
-### Manual Deployment
-
-For manual deployments, build the server bundle and run it on the target host:
+### Running it elsewhere
 
 ```bash
-# Build the project
 pnpm build
-
-# Start the adapter-node server
-node build
+DATABASE_PATH=/path/to/wcfp.duckdb PORT=3000 ORIGIN=https://example.org node build
 ```
+
+The server needs `build/`, `package.json`, `pnpm-lock.yaml` and a production install
+(`pnpm install --prod`): `duckdb` is a native module and is not bundled.
 
 ## Environment Variables
 
-See `.env.example` for required environment variables. Copy it to `.env` and fill in your values:
+All optional. `.env.example` lists them.
 
-- `SFTP_HOST` - SFTP server hostname
-- `SFTP_USER` - SFTP username
-- `SFTP_PORT` - SFTP port (default: 22)
-- `SFTP_REMOTE_PATH` - Remote directory path
-
-**Note**: Never commit `.env` files with real credentials. Use GitHub Secrets for CI/CD.
+- `DATABASE_PATH` - the DuckDB file to read. Default: `data/wcfp.duckdb` under the working
+  directory
+- `BASE_PATH` - set at **build** time when the site is served under a sub-path (e.g. `/wcfp`)
+- `PORT`, `HOST`, `ORIGIN` - the standard adapter-node settings for the built server
 
 ## Project Structure
 
 ```
 explorer/
-├── .github/
-│   ├── workflows/          # CI/CD workflows
-│   └── dependabot.yml     # Automated dependency updates
-├── data/                   # Source data files (excluded from git)
-├── scripts/                # Preprocessing scripts
-├── src/                    # Application source code
-│   ├── lib/               # Shared components and utilities
-│   └── routes/            # SvelteKit routes
-├── static/                 # Static assets and generated data
+├── .github/workflows/      # ci.yml, deploy.yml
+├── data/                   # Source files and the built database (not in git); MANIFEST.sha256
+├── scripts/                # Database build, verification, deployment
+├── src/
+│   ├── lib/
+│   │   ├── components/     # Map, taxonomy browser, species card, filters
+│   │   ├── server/         # DuckDB access, SQL, request parameter parsing
+│   │   ├── services/       # Client-side loaders for API data
+│   │   └── stores/         # Shared client state
+│   └── routes/             # Pages and the /api/v1 endpoints
+├── static/                 # Static assets
 └── build/                  # Production build output (generated)
 ```
 
+### API
+
+Read-only JSON under `/api/v1`, consumed by the pages:
+
+- `regions/geojson`, `regions/counts`, `regions/facets` - map geometry and per-region figures
+- `regions/[region]/taxonomy/bootstrap|children|query` - one region's tree
+- `taxonomy/bootstrap|children|families|query` - the whole checklist's tree
+- `species/[wcfpId]`, `distribution` - one record, and where a taxon occurs
+
 ## Source Data Files
 
-The WCFP application uses preprocessing scripts to transform large source data files into optimized JSON files. These WCFP source files are **not** included in the repository due to their size:
+`pnpm refresh:data` builds the runtime database from four source inputs, which are **not** in
+the repository because of their size:
 
-- Large CSV files (>50MB) - Geographic distribution data
-- Excel files (XLSX) - WCFP species data with taxonomy and use information
-- Geographic data files (MBTiles, GeoJSON) - TDWG region boundaries
-- Shapefiles - Geographic region data
+- `data/WCFP.xlsx` - the taxon table, with taxonomy, life form and uses
+- `data/geo_distr_taxa_ISO_R1.csv` - distribution records
+- `data/TDWG3_count_wcfp_ISO_R1.csv` - published per-area counts and flora richness
+- `data/wgsrpd-master/` - TDWG Level-3 shapefile
 
 **To obtain WCFP source data files:**
 
 1. Contact the WCFP project maintainer
 2. Check team shared storage
 3. Download from the original WCFP data source
-4. Place files in the `data/` directory before running preprocessing scripts
+4. Place files in the `data/` directory before running `pnpm refresh:data`
 
 **Verifying what you received.** `data/MANIFEST.sha256` records the SHA-256 of every
-source input the build consumes, plus the generated database. The files themselves are
+source input the build consumes. The files themselves are
 not in this repository — only their checksums — so provenance is public even though the
 data is distributed on request. From the repository root:
 
@@ -238,7 +212,7 @@ data is distributed on request. From the repository root:
 sha256sum -c data/MANIFEST.sha256
 ```
 
-All five entries must report `OK`. A mismatch means your copy differs from the one the
+All four entries must report `OK`. A mismatch means your copy differs from the one the
 deployed database was built from, and `pnpm refresh:data` would produce a different
 result.
 
@@ -247,7 +221,7 @@ result.
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Make your changes
-4. Run linting and tests (`pnpm lint && pnpm test`)
+4. Run the checks CI runs (`pnpm lint && pnpm check && pnpm test`)
 5. Commit your changes (`git commit -m 'Add amazing feature'`)
 6. Push to the branch (`git push origin feature/amazing-feature`)
 7. Open a Pull Request
@@ -263,9 +237,10 @@ result.
 
 - **Framework**: [SvelteKit](https://kit.svelte.dev/)
 - **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **Maps**: MapLibre GL, Deck.gl
-- **Visualization**: D3.js
+- **Styling**: Tailwind CSS 4, Skeleton
+- **Maps**: SVG, projected and zoomed with D3 (`d3-geo`, `d3-geo-projection`, `d3-zoom`)
+- **Data**: DuckDB, read-only, queried on the server
+- **Tests**: Vitest, with Playwright for component tests
 - **Package Manager**: pnpm
 
 ## License

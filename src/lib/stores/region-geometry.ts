@@ -1,4 +1,4 @@
-import { get, writable, type Readable } from 'svelte/store';
+import { writable, type Readable } from 'svelte/store';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 
 export const REGION_GEOJSON_VERSION = '2026-08-15-flora-share';
@@ -31,26 +31,28 @@ const EMPTY_STATE: RegionGeometryState = {
 
 const store = writable<RegionGeometryState>(EMPTY_STATE);
 
-function getFeatureCode(properties: RegionFeatureProperties | null | undefined): string | null {
-	if (!properties || typeof properties !== 'object') {
-		return null;
+/** The TDWG Level-3 code of a feature, whichever property name its source used. */
+export function regionCodeOf(
+	properties: Record<string, unknown> | null | undefined
+): string | null {
+	for (const value of [properties?.LEVEL3_COD, properties?.code]) {
+		if (typeof value === 'string' && value) return value;
 	}
-
-	if (typeof properties.LEVEL3_COD === 'string' && properties.LEVEL3_COD) {
-		return properties.LEVEL3_COD;
-	}
-
-	if (typeof properties.code === 'string' && properties.code) {
-		return properties.code;
-	}
-
 	return null;
+}
+
+/** The display name of a feature, whichever property name its source used. */
+export function regionNameOf(properties: Record<string, unknown> | null | undefined): string {
+	for (const value of [properties?.LEVEL3_NAM, properties?.area]) {
+		if (typeof value === 'string' && value) return value;
+	}
+	return 'Unknown';
 }
 
 function buildFeatureIndex(geoJSON: RegionFeatureCollection): Map<string, RegionFeature> {
 	return new Map(
 		geoJSON.features.flatMap((feature) => {
-			const code = getFeatureCode(feature.properties);
+			const code = regionCodeOf(feature.properties);
 			return code ? [[code, feature as RegionFeature] as const] : [];
 		})
 	);
@@ -69,8 +71,4 @@ export function primeRegionGeometryStore(geoJSON: RegionFeatureCollection): void
 
 export function clearRegionGeometryStore(): void {
 	store.set(EMPTY_STATE);
-}
-
-export function getRegionGeometrySnapshot(): RegionGeometryState {
-	return get(store);
 }

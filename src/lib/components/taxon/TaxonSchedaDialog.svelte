@@ -88,7 +88,9 @@
 				if (kind === 'push') await pushState(url, state);
 				else await replaceState(url, state);
 				/* eslint-enable svelte/no-navigation-without-resolve */
-				return kind === 'push' ? true : hasEntry;
+				// A replace only ever rewrites an entry that is ours (this card's, or one the
+				// browser's Forward button brought back), so either call leaves one to pop.
+				return true;
 			} catch {
 				// No router to write to (a component test): the card still works, without a URL.
 				return kind === 'push' ? false : hasEntry;

@@ -73,8 +73,7 @@
 					href={resolve('/map/[region]', { region: row.code })}
 					data-code={row.code}
 					onclick={() => (openedCode = row.code)}
-					data-sveltekit-keepfocus
-					data-sveltekit-noscroll
+					data-sveltekit-reset="false"
 					class="flex min-h-12 items-center gap-3 px-4 text-base text-slate-900 outline-offset-[-2px] active:bg-slate-100"
 				>
 					<span class="min-w-0 flex-1 truncate">{row.name}</span>

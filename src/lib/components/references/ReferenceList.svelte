@@ -56,7 +56,7 @@
 			href={entry.href}
 			target="_blank"
 			rel="external noopener noreferrer"
-			class="app-accent-text break-words hover:underline"
+			class="app-accent-text break-words hover:underline max-md:-my-3.5 max-md:block max-md:py-3.5"
 		>
 			{entry.label}
 		</a>
@@ -80,11 +80,13 @@
 {#snippet list()}
 	<ol class="mt-2 divide-y divide-surface-200-800 text-sm">
 		{#each references as entry, index (`${idPrefix}-${index}`)}
-			<li id={entry.id} class="flex scroll-mt-24 gap-3 py-2 leading-relaxed">
-				<span class="w-6 shrink-0 text-right text-xs text-surface-600-400 tabular-nums">
+			<li id={entry.id} class="flex scroll-mt-24 gap-3 py-2 leading-relaxed max-md:py-0">
+				<span
+					class="w-6 shrink-0 text-right text-xs text-surface-600-400 tabular-nums max-md:py-3.5"
+				>
 					{index + 1}
 				</span>
-				<span class="text-surface-800-200">{@render entryText(entry)}</span>
+				<span class="text-surface-800-200 max-md:py-3.5">{@render entryText(entry)}</span>
 			</li>
 		{/each}
 	</ol>
@@ -107,7 +109,7 @@
 {:else if collapsible}
 	<details class="group">
 		<summary
-			class="flex cursor-pointer items-baseline gap-2 text-xs text-surface-600-400 marker:content-none"
+			class="flex cursor-pointer items-baseline gap-2 text-xs text-surface-600-400 marker:content-none max-md:min-h-11 max-md:items-center"
 		>
 			{@render heading()}
 			<span class="app-accent-text ml-auto group-open:hidden">Show all</span>

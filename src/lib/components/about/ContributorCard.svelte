@@ -15,6 +15,14 @@
 			: contributor.photo
 	);
 
+	// A photo hosted elsewhere can be refused or removed; fall back to the initials. The effect
+	// covers a failure that happened before hydration, which `onerror` would have missed.
+	let photoFailed = $state(false);
+	let photoEl = $state<HTMLImageElement | null>(null);
+	$effect(() => {
+		if (photoEl?.complete && photoEl.naturalWidth === 0) photoFailed = true;
+	});
+
 	// Derived values (computed)
 	const initials = $derived(
 		contributor.name
@@ -38,8 +46,10 @@
 	aria-label="Contributor: {contributor.name}"
 >
 	<!-- Avatar -->
-	{#if contributor.photo}
+	{#if contributor.photo && !photoFailed}
 		<img
+			bind:this={photoEl}
+			onerror={() => (photoFailed = true)}
 			src={photoSrc}
 			alt={contributor.name}
 			class="row-span-2 h-18 w-18 shrink-0 rounded-full object-cover ring-1 ring-surface-200-800 sm:h-28 sm:w-28"

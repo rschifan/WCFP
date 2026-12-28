@@ -247,7 +247,7 @@
 						     collapsing some but not others hides part of the answer. -->
 						<details open class="overflow-hidden rounded-container border border-surface-200-800">
 							<summary
-								class="flex cursor-pointer items-center gap-2 bg-surface-100-900 px-3 py-2 text-sm"
+								class="flex cursor-pointer items-center gap-2 bg-surface-100-900 px-3 py-2 text-sm max-md:min-h-11"
 							>
 								<span
 									class="size-2.5 shrink-0 rounded-sm"
@@ -411,7 +411,7 @@
 						href={species.sourceLink}
 						target="_blank"
 						rel="external noreferrer"
-						class="app-accent-text inline-flex items-center gap-1.5 text-xs hover:underline"
+						class="app-accent-text tap-area inline-flex items-center gap-1.5 text-xs hover:underline"
 						title={sourceLabel}
 					>
 						<ExternalLink class="size-3.5" aria-hidden="true" />
@@ -433,8 +433,8 @@
 			class="mt-4 flex min-h-0 flex-1 flex-col"
 		>
 			<Tabs.List class="shrink-0">
-				<Tabs.Trigger value="overview" class="max-md:px-2">Overview</Tabs.Trigger>
-				<Tabs.Trigger value="distribution" class="max-md:px-2">
+				<Tabs.Trigger value="overview" class="max-md:min-h-11 max-md:px-2">Overview</Tabs.Trigger>
+				<Tabs.Trigger value="distribution" class="max-md:min-h-11 max-md:px-2">
 					Geographical distribution
 				</Tabs.Trigger>
 				<Tabs.Indicator />

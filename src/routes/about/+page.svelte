@@ -94,7 +94,7 @@
 	/>
 </svelte:head>
 
-<div class="flex min-h-screen w-full flex-col">
+<div class="flex min-h-dvh w-full flex-col">
 	<header class="shrink-0">
 		<TopBar />
 	</header>
@@ -189,7 +189,7 @@
 							href={WCFP_DATASET.url}
 							target="_blank"
 							rel="external noopener noreferrer"
-							class="app-accent-button btn"
+							class="app-accent-button btn max-md:min-h-11"
 						>
 							<Database class="size-4" aria-hidden="true" />
 							<span>Get the data on {WCFP_DATASET.repository}</span>
@@ -205,7 +205,7 @@
 										href={WCFP_DATASET.licenceUrl}
 										target="_blank"
 										rel="external noopener noreferrer"
-										class="app-accent-text hover:underline"
+										class="app-accent-text tap-area hover:underline"
 									>
 										{WCFP_DATASET.licence}
 									</a>

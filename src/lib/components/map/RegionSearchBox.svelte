@@ -295,7 +295,7 @@
 							{/if}
 						</span>
 						<span
-							class="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-slate-600"
+							class="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-slate-600 max-md:text-xs"
 						>
 							{result.code}
 						</span>

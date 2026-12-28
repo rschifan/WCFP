@@ -45,7 +45,9 @@
 						>
 							<Icon class="h-8 w-8" />
 						</div>
-						<p class="text-[10px] font-semibold tracking-[0.2em] text-white/50 uppercase">
+						<p
+							class="text-[10px] font-semibold tracking-[0.2em] text-white/50 uppercase max-md:text-xs"
+						>
 							{entry.eyebrow}
 						</p>
 					</div>

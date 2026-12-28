@@ -81,7 +81,7 @@
 	<meta name="description" content={description} />
 </svelte:head>
 
-<div class="flex min-h-screen w-full flex-col">
+<div class="flex min-h-dvh w-full flex-col">
 	<header class="shrink-0">
 		<TopBar />
 	</header>

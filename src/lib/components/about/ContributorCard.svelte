@@ -60,7 +60,7 @@
 				href={contributor.website}
 				target="_blank"
 				rel="external noopener noreferrer"
-				class="block"
+				class="tap-area block"
 			>
 				<h3 class="app-accent-text app-accent-text-hover text-lg font-semibold transition-colors">
 					{contributor.name}

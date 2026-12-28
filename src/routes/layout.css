@@ -34,6 +34,38 @@ body {
 /* Body background is automatically set by Skeleton's @base layer via --body-background-color */
 /* No explicit background needed - Skeleton handles this automatically */
 
+/*
+ * Phone: a 44 px tap area around a control that should stay visually small. The area is a
+ * pseudo-element, so the layout does not move; leave room around the control for it.
+ */
+@utility tap-area {
+	@variant max-md {
+		position: relative;
+
+		&::after {
+			content: '';
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: max(100%, 44px);
+			height: max(100%, 44px);
+			translate: -50% -50%;
+		}
+	}
+}
+
+/* Readers who ask for less motion get none, except the spinner, which is the only loading cue. */
+@media (prefers-reduced-motion: reduce) {
+	*:not(.animate-spin),
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
 .app-accent-text {
 	color: var(--app-color-accent-text, #991b1b);
 }

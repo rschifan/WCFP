@@ -107,7 +107,7 @@
 			<a
 				href={homeHref}
 				data-sveltekit-preload-data="hover"
-				class="text-2xl font-semibold transition-opacity hover:opacity-80 {title
+				class="tap-area text-2xl font-semibold transition-opacity hover:opacity-80 {title
 					? 'max-md:hidden'
 					: ''}"
 			>

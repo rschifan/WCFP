@@ -52,7 +52,7 @@
 	/>
 </svelte:head>
 
-<div class="flex min-h-screen flex-col bg-slate-950 text-white lg:h-screen lg:overflow-hidden">
+<div class="flex min-h-dvh flex-col bg-slate-950 text-white lg:h-screen lg:overflow-hidden">
 	<main class="min-h-0 flex-1">
 		<section class="relative isolate flex h-full overflow-hidden bg-slate-950">
 			<div class="absolute inset-0" style={heroMediaStyle} aria-hidden="true"></div>
@@ -84,7 +84,7 @@
 						href={WCFP_DATASET.url}
 						target="_blank"
 						rel="external noopener noreferrer"
-						class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-slate-950/36 px-3.5 py-2 text-xs font-semibold tracking-[0.18em] text-white/75 uppercase backdrop-blur-sm transition hover:bg-slate-950/48 hover:text-white"
+						class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-slate-950/36 px-3.5 py-2 text-xs font-semibold tracking-[0.18em] text-white/75 uppercase backdrop-blur-sm transition hover:bg-slate-950/48 hover:text-white max-md:min-h-11"
 					>
 						<Database class="h-4 w-4" aria-hidden="true" />
 						Data
@@ -92,7 +92,7 @@
 					<a
 						href={resolve('/about')}
 						data-sveltekit-preload-data="hover"
-						class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-slate-950/36 px-3.5 py-2 text-xs font-semibold tracking-[0.18em] text-white/75 uppercase backdrop-blur-sm transition hover:bg-slate-950/48 hover:text-white"
+						class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-slate-950/36 px-3.5 py-2 text-xs font-semibold tracking-[0.18em] text-white/75 uppercase backdrop-blur-sm transition hover:bg-slate-950/48 hover:text-white max-md:min-h-11"
 					>
 						<CircleHelp class="h-4 w-4" aria-hidden="true" />
 						Help
@@ -125,7 +125,7 @@
 				>
 					{#if showPhotoCredit}
 						<div
-							class="absolute right-11 bottom-0 rounded-full border border-white/12 bg-slate-950/72 px-3 py-2 text-[11px] leading-none whitespace-nowrap text-white/80 shadow-[0_18px_48px_rgba(2,6,23,0.35)] backdrop-blur-md"
+							class="absolute right-11 bottom-0 rounded-full border border-white/12 bg-slate-950/72 px-3 py-2 text-[11px] leading-none whitespace-nowrap text-white/80 shadow-[0_18px_48px_rgba(2,6,23,0.35)] backdrop-blur-md max-md:text-xs"
 						>
 							<a
 								href={heroMedia.sourceHref}
@@ -142,7 +142,7 @@
 						type="button"
 						aria-label="Toggle photo credit"
 						aria-expanded={showPhotoCredit}
-						class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-slate-950/28 text-white/55 backdrop-blur-sm transition hover:bg-slate-950/40 hover:text-white/80"
+						class="tap-area inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-slate-950/28 text-white/55 backdrop-blur-sm transition hover:bg-slate-950/40 hover:text-white/80"
 						onclick={() => (showPhotoCredit = !showPhotoCredit)}
 					>
 						<Info class="h-3.5 w-3.5" />

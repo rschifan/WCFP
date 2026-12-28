@@ -43,7 +43,7 @@
 	}
 
 	function getBadgeClasses(badge: HierarchyEntryBadge): string {
-		return `inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] ${getToneClasses(badge.tone)}`;
+		return `inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] max-md:min-h-8 max-md:px-2 max-md:text-xs ${getToneClasses(badge.tone)}`;
 	}
 
 	function showTooltip(event: MouseEvent | FocusEvent, badge: HierarchyEntryBadge) {
@@ -88,13 +88,13 @@
 {/if}
 
 {#if visibleBadges.length > 0}
-	<div class="flex flex-wrap items-center gap-1">
+	<div class="flex flex-wrap items-center gap-1 max-md:gap-x-2 max-md:gap-y-3">
 		{#each visibleBadges as badge (badge.id)}
 			{@const Icon = badge.icon}
 			{#if hasTooltip(badge)}
 				<button
 					type="button"
-					class="{getBadgeClasses(badge)} cursor-help"
+					class="{getBadgeClasses(badge)} tap-area cursor-help"
 					aria-label={badge.ariaLabel ?? badge.tooltip ?? badge.label}
 					onmouseenter={(event) => showTooltip(event, badge)}
 					onmouseleave={hideTooltip}

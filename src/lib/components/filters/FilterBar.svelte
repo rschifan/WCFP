@@ -65,7 +65,7 @@
 			<Filter class="h-3.5 w-3.5" />
 			Filters
 			{#if model.activeFilterCount > 0}
-				<span class="app-accent-badge rounded-full px-1.5 text-[11px] font-semibold">
+				<span class="app-accent-badge rounded-full px-1.5 text-[11px] font-semibold max-md:text-xs">
 					{model.activeFilterCount}
 				</span>
 			{/if}

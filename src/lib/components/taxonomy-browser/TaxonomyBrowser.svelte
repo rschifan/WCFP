@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import TaxonomySearchFilterBar from '#lib/components/map/TaxonomySearchFilterBar.svelte';
 	import TaxonomyList from '#lib/components/visualization/TaxonomyList.svelte';
 	import type { HierarchyEntryBadge } from '#lib/types/hierarchy';
@@ -162,7 +163,7 @@
 			{#if showLoadingUi}
 				<div
 					class="flex h-full items-center justify-center text-sm text-slate-500"
-					transition:fade={{ duration: 120 }}
+					transition:fade={{ duration: prefersReducedMotion.current ? 0 : 120 }}
 				>
 					<span class="flex items-center gap-2">
 						<span

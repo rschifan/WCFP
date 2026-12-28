@@ -1,6 +1,6 @@
 import type { HierarchyEntryBadge } from './hierarchy';
 
-export type HelpIcon = typeof import('lucide-svelte').Search;
+export type HelpIcon = typeof import('@lucide/svelte').Search;
 
 export interface HelpInlinePart {
 	text: string;

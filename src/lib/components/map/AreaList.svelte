@@ -12,12 +12,12 @@
 	 */
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { ChevronRight } from 'lucide-svelte';
+	import { ChevronRight } from '@lucide/svelte';
 	import {
 		regionCodeOf,
 		regionNameOf,
 		type RegionFeatureCollection
-	} from '$lib/stores/region-geometry';
+	} from '#lib/stores/region-geometry';
 
 	interface Props {
 		geoJSON: RegionFeatureCollection;

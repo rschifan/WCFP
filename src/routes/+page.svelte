@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { CircleHelp, Database, Globe, Info, ListTree } from 'lucide-svelte';
+	import { CircleHelp, Database, Globe, Info, ListTree } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
-	import EntryPointChooser from '$lib/components/landing/EntryPointChooser.svelte';
-	import Footer from '$lib/components/layout/Footer.svelte';
-	import { WCFP_DATASET } from '$lib/constants/dataset';
-	import { formatCount } from '$lib/utils/format';
+	import EntryPointChooser from '#lib/components/landing/EntryPointChooser.svelte';
+	import Footer from '#lib/components/layout/Footer.svelte';
+	import { WCFP_DATASET } from '#lib/constants/dataset';
+	import { formatCount } from '#lib/utils/format';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

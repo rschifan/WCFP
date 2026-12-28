@@ -3,15 +3,15 @@
 	import { page } from '$app/state';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
-	import TaxonomySearchFilterBar from '$lib/components/map/TaxonomySearchFilterBar.svelte';
-	import TaxonomyList from '$lib/components/visualization/TaxonomyList.svelte';
-	import type { HierarchyEntryBadge } from '$lib/types/hierarchy';
-	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
-	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
-	import { formatCount } from '$lib/utils/format';
-	import { rankMatches } from '$lib/utils/taxonomy/phone-list';
-	import { isPhone } from '$lib/utils/viewport';
-	import { serializeTaxonomyBrowserQuery } from '$lib/types/taxonomy-browser';
+	import TaxonomySearchFilterBar from '#lib/components/map/TaxonomySearchFilterBar.svelte';
+	import TaxonomyList from '#lib/components/visualization/TaxonomyList.svelte';
+	import type { HierarchyEntryBadge } from '#lib/types/hierarchy';
+	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '#lib/types/taxonomy-browser';
+	import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
+	import { formatCount } from '#lib/utils/format';
+	import { rankMatches } from '#lib/utils/taxonomy/phone-list';
+	import { isPhone } from '#lib/utils/viewport';
+	import { serializeTaxonomyBrowserQuery } from '#lib/types/taxonomy-browser';
 	import { createTaxonomyBrowserController } from './controller';
 	import PhoneTaxonomyList from './PhoneTaxonomyList.svelte';
 

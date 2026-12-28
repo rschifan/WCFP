@@ -1,4 +1,4 @@
-export type HierarchyEntryIcon = typeof import('lucide-svelte').Search;
+export type HierarchyEntryIcon = typeof import('@lucide/svelte').Search;
 
 export type HierarchyEntryActionTone = 'accent' | 'neutral' | 'subtle' | 'inline';
 export type HierarchyEntryBadgeKind = 'info' | 'status';

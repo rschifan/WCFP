@@ -5,6 +5,10 @@
 	"description": "World Checklist of Food Plants (WCFP) - Interactive platform for browsing food plant taxonomy and distribution data",
 	"type": "module",
 	"packageManager": "pnpm@9.15.3",
+	"imports": {
+		"#lib": "./src/lib",
+		"#lib/*": "./src/lib/*"
+	},
 	"scripts": {
 		"dev": "vite dev",
 		"local": "pnpm dev",
@@ -26,6 +30,7 @@
 	"devDependencies": {
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
+		"@lucide/svelte": "^1.96.0",
 		"@skeletonlabs/skeleton": "^4.9.0",
 		"@skeletonlabs/skeleton-svelte": "^4.9.0",
 		"@sveltejs/adapter-node": "^6.0.7",
@@ -45,7 +50,6 @@
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.15.0",
-		"lucide-svelte": "^1.0.1",
 		"playwright": "^1.66.1",
 		"prettier": "^3.10.3",
 		"prettier-plugin-svelte": "^4.2.0",

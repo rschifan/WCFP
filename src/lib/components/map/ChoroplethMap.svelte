@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { regionCodeOf, regionNameOf } from '$lib/stores/region-geometry';
+	import { regionCodeOf, regionNameOf } from '#lib/stores/region-geometry';
 	import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson';
 	import { geoPath } from 'd3-geo';
-	import { fitWorld } from '$lib/map/projection';
+	import { fitWorld } from '#lib/map/projection';
 	import { zoom as d3zoom, zoomIdentity, zoomTransform } from 'd3-zoom';
 	import { select } from 'd3-selection';
 	import Legend from '../Legend.svelte';
-	import { APP_MAP_PALETTE } from '$lib/constants/palette';
+	import { APP_MAP_PALETTE } from '#lib/constants/palette';
 	import {
 		classColors,
 		classFillColor,
@@ -14,7 +14,7 @@
 		computeQuantileBreaks,
 		computeRange,
 		type ValueRange
-	} from '$lib/map/color-scale';
+	} from '#lib/map/color-scale';
 
 	// ---------------------------------------------------------------------------
 	// Types

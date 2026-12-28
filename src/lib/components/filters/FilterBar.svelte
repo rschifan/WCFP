@@ -2,10 +2,10 @@
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
 	import { slide } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { Search, Filter, X, ChevronDown, LoaderCircle, CircleAlert } from 'lucide-svelte';
-	import type { FilterBarModel } from '$lib/types/filters';
-	import { formatCount } from '$lib/utils/format';
-	import { isPhone } from '$lib/utils/viewport';
+	import { Search, Filter, X, ChevronDown, LoaderCircle, CircleAlert } from '@lucide/svelte';
+	import type { FilterBarModel } from '#lib/types/filters';
+	import { formatCount } from '#lib/utils/format';
+	import { isPhone } from '#lib/utils/viewport';
 	import ActiveFilterChips from './ActiveFilterChips.svelte';
 	import FilterSection from './FilterSection.svelte';
 

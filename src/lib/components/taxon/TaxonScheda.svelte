@@ -11,21 +11,21 @@
 	 */
 	import { Tabs } from '@skeletonlabs/skeleton-svelte';
 	import { resolve } from '$app/paths';
-	import { ChevronRight, ExternalLink } from 'lucide-svelte';
-	import TaxonomyDistributionMap from '$lib/components/map/TaxonomyDistributionMap.svelte';
-	import ReferenceList from '$lib/components/references/ReferenceList.svelte';
-	import CopyButton from '$lib/components/ui/CopyButton.svelte';
-	import { ADDITIONAL_USE_CATEGORIES } from '$lib/constants/portal-help';
-	import { OCCURRENCE_LABELS, OCCURRENCE_ORDER } from '$lib/map/color-scale';
-	import { APP_MAP_PALETTE } from '$lib/constants/palette';
-	import { getSourceCitation, getSourceLinkLabel } from '$lib/utils/species/source-link';
-	import { formatCount } from '$lib/utils/format';
-	import { isPhone } from '$lib/utils/viewport';
-	import type { Species } from '$lib/types/species';
-	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
+	import { ChevronRight, ExternalLink } from '@lucide/svelte';
+	import TaxonomyDistributionMap from '#lib/components/map/TaxonomyDistributionMap.svelte';
+	import ReferenceList from '#lib/components/references/ReferenceList.svelte';
+	import CopyButton from '#lib/components/ui/CopyButton.svelte';
+	import { ADDITIONAL_USE_CATEGORIES } from '#lib/constants/portal-help';
+	import { OCCURRENCE_LABELS, OCCURRENCE_ORDER } from '#lib/map/color-scale';
+	import { APP_MAP_PALETTE } from '#lib/constants/palette';
+	import { getSourceCitation, getSourceLinkLabel } from '#lib/utils/species/source-link';
+	import { formatCount } from '#lib/utils/format';
+	import { isPhone } from '#lib/utils/viewport';
+	import type { Species } from '#lib/types/species';
+	import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
 	import type { FeatureCollection } from 'geojson';
-	import type { RegionFeatureCollection } from '$lib/stores/region-geometry';
-	import type { TaxonDistribution } from '$lib/services/spatial-distribution/load-distribution';
+	import type { RegionFeatureCollection } from '#lib/stores/region-geometry';
+	import type { TaxonDistribution } from '#lib/services/spatial-distribution/load-distribution';
 
 	export type SchedaView = 'overview' | 'distribution';
 

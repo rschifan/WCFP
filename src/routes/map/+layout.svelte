@@ -3,25 +3,25 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { base } from '$lib/utils/base';
+	import { base } from '#lib/utils/base';
 	import { fromStore } from 'svelte/store';
 	import type { FeatureCollection } from 'geojson';
-	import TopBar from '$lib/components/layout/TopBar.svelte';
-	import Footer from '$lib/components/layout/Footer.svelte';
+	import TopBar from '#lib/components/layout/TopBar.svelte';
+	import Footer from '#lib/components/layout/Footer.svelte';
 	import {
 		AreaList,
 		ChoroplethMap,
 		MapModeBar,
 		RegionSearchBox,
 		type MapMode
-	} from '$lib/components/map';
+	} from '#lib/components/map';
 	import {
 		regionCodeOf,
 		regionGeometryStore,
 		type RegionFeatureCollection
-	} from '$lib/stores/region-geometry';
-	import { isPhone } from '$lib/utils/viewport';
-	import { resetOccurrenceFilter, setOccurrenceFacets } from '$lib/stores/occurrence-filter';
+	} from '#lib/stores/region-geometry';
+	import { isPhone } from '#lib/utils/viewport';
+	import { resetOccurrenceFilter, setOccurrenceFacets } from '#lib/stores/occurrence-filter';
 
 	interface Props {
 		data: { regionsGeoJSON: RegionFeatureCollection };

@@ -7,12 +7,12 @@
 	 * screen. A search shows its matches as one ranked list instead of a pruned tree.
 	 */
 	import { tick, untrack } from 'svelte';
-	import { ChevronLeft, ChevronRight, Globe } from 'lucide-svelte';
-	import TaxonSchedaDialog from '$lib/components/taxon/TaxonSchedaDialog.svelte';
-	import type { TaxonomyBrowserSource } from '$lib/types/taxonomy-browser';
-	import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '$lib/types/taxonomy';
-	import { formatCount } from '$lib/utils/format';
-	import { describeSpecies, rankMatches, sortLevel } from '$lib/utils/taxonomy/phone-list';
+	import { ChevronLeft, ChevronRight, Globe } from '@lucide/svelte';
+	import TaxonSchedaDialog from '#lib/components/taxon/TaxonSchedaDialog.svelte';
+	import type { TaxonomyBrowserSource } from '#lib/types/taxonomy-browser';
+	import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '#lib/types/taxonomy';
+	import { formatCount } from '#lib/utils/format';
+	import { describeSpecies, rankMatches, sortLevel } from '#lib/utils/taxonomy/phone-list';
 
 	interface Props {
 		source: TaxonomyBrowserSource;

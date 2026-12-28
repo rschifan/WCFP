@@ -1,6 +1,6 @@
-import { ADDITIONAL_USE_CATEGORIES } from '$lib/constants/portal-help';
-import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '$lib/types/taxonomy';
-import { formatCount } from '$lib/utils/format';
+import { ADDITIONAL_USE_CATEGORIES } from '#lib/constants/portal-help';
+import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '#lib/types/taxonomy';
+import { formatCount } from '#lib/utils/format';
 
 const RANK_ORDER: Partial<Record<TaxonomyNodeNormalized['rank'], number>> = {
 	family: 0,

@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { CACHE_PUBLIC_1H, parseRegionCode, parseStatus } from '$lib/server/params.js';
-import { assertRegionExists, getRegionTaxonomyBootstrap } from '$lib/server/region-taxonomy.js';
+import { CACHE_PUBLIC_1H, parseRegionCode, parseStatus } from '#lib/server/params.js';
+import { assertRegionExists, getRegionTaxonomyBootstrap } from '#lib/server/region-taxonomy.js';
 
 export const GET = async ({ params, url }) => {
 	const code = parseRegionCode(params.region);

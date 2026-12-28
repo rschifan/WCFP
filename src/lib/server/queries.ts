@@ -7,15 +7,15 @@
 
 import { query } from './database.js';
 import type { Connection } from 'duckdb';
-import type { Species, SpeciesUseKey } from '$lib/types/species';
+import type { Species, SpeciesUseKey } from '#lib/types/species';
 import type {
 	OccurrenceStatusFilter,
 	TaxonomicRank,
 	TaxonomyNodeNormalized,
 	TaxonomyTraitEntry
-} from '$lib/types/taxonomy';
-import { SPECIES_USE_ORDER } from '$lib/constants/portal-help';
-import { buildSpeciesUsesFromFlags, parseReferencesAll } from '$lib/utils/species/metadata';
+} from '#lib/types/taxonomy';
+import { SPECIES_USE_ORDER } from '#lib/constants/portal-help';
+import { buildSpeciesUsesFromFlags, parseReferencesAll } from '#lib/utils/species/metadata';
 
 // ── Rank column whitelist (never interpolated from user input) ────────────────
 const RANK_COLUMN: Record<string, string> = {

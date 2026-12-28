@@ -15,8 +15,8 @@ import type {
 	TaxonomyChildrenPayload,
 	TaxonomyFamiliesPayload,
 	TaxonomyQueryPayload
-} from '$lib/types/taxonomy';
-import type { SpeciesUseKey } from '$lib/types/species';
+} from '#lib/types/taxonomy';
+import type { SpeciesUseKey } from '#lib/types/species';
 
 interface TaxonomyRuntimeMeta {
 	rootId: string;

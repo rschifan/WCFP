@@ -1,23 +1,23 @@
 <script lang="ts">
-	import { Globe, Sprout } from 'lucide-svelte';
+	import { Globe, Sprout } from '@lucide/svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { fromStore } from 'svelte/store';
-	import FilterBar from '$lib/components/filters/FilterBar.svelte';
+	import FilterBar from '#lib/components/filters/FilterBar.svelte';
 	import {
 		buildTraitActiveFilterChips,
 		buildTraitFilterSections
-	} from '$lib/components/filters/traitFilterModel';
-	import { occurrenceFilterStore, setOccurrenceStatus } from '$lib/stores/occurrence-filter';
-	import { formatCount } from '$lib/utils/format';
+	} from '#lib/components/filters/traitFilterModel';
+	import { occurrenceFilterStore, setOccurrenceStatus } from '#lib/stores/occurrence-filter';
+	import { formatCount } from '#lib/utils/format';
 	import {
 		createEmptyTaxonomyFilters,
 		type OccurrenceStatusFilter,
 		type TaxonomyFilters
-	} from '$lib/types/taxonomy';
-	import type { FilterBarModel } from '$lib/types/filters';
-	import type { ActiveFilterChip, FilterSectionModel } from '$lib/types/filters';
-	import type { SearchStatus } from '$lib/types/search';
-	import type { SpeciesUseKey } from '$lib/types/species';
+	} from '#lib/types/taxonomy';
+	import type { FilterBarModel } from '#lib/types/filters';
+	import type { ActiveFilterChip, FilterSectionModel } from '#lib/types/filters';
+	import type { SearchStatus } from '#lib/types/search';
+	import type { SpeciesUseKey } from '#lib/types/species';
 
 	interface Props {
 		searchPlaceholder?: string;

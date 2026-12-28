@@ -9,8 +9,8 @@
  * about to appear for the flora-share layer, so it moved here instead.
  */
 
-import type { OccurrenceStatusFilter } from '$lib/types/taxonomy';
-import type { OccurrencePalette } from '$lib/constants/palette';
+import type { OccurrenceStatusFilter } from '#lib/types/taxonomy';
+import type { OccurrencePalette } from '#lib/constants/palette';
 
 export interface ValueRange {
 	min: number;

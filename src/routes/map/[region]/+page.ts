@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
-import { base } from '$lib/utils/base';
+import { base } from '#lib/utils/base';
 import type { PageLoad } from './$types';
-import type { RegionFeatureCollection } from '$lib/stores/region-geometry';
+import type { RegionFeatureCollection } from '#lib/stores/region-geometry';
 
 export const load: PageLoad = async ({ params, parent }) => {
 	const { regionsGeoJSON } = (await parent()) as {

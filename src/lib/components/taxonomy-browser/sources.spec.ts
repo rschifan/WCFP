@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRegionTaxonomySource } from './sources';
-import { createEmptyTaxonomyFilters } from '$lib/types/taxonomy';
+import { createEmptyTaxonomyFilters } from '#lib/types/taxonomy';
 
 describe('region taxonomy source', () => {
 	const originalFetch = globalThis.fetch;

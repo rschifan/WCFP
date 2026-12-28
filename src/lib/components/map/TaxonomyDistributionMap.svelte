@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { regionCodeOf, regionNameOf } from '$lib/stores/region-geometry';
+	import { regionCodeOf, regionNameOf } from '#lib/stores/region-geometry';
 	import type { FeatureCollection, GeoJsonProperties } from 'geojson';
 	import { geoPath } from 'd3-geo';
-	import { fitFocus } from '$lib/map/projection';
+	import { fitFocus } from '#lib/map/projection';
 	import Legend from '../Legend.svelte';
-	import { APP_MAP_PALETTE } from '$lib/constants/palette';
+	import { APP_MAP_PALETTE } from '#lib/constants/palette';
 	import {
 		computeFillColor,
 		occurrenceFillColor,
 		OCCURRENCE_LABELS,
 		OCCURRENCE_ORDER,
 		type ValueRange
-	} from '$lib/map/color-scale';
-	import type { OccurrenceStatusFilter } from '$lib/types/taxonomy';
+	} from '#lib/map/color-scale';
+	import type { OccurrenceStatusFilter } from '#lib/types/taxonomy';
 
 	interface Props {
 		geoJSON: FeatureCollection;

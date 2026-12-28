@@ -25,8 +25,8 @@
 	 * are real — a section with two references should not collapse, a taxon with 265 must — stay
 	 * as props; everything else is settled here once.
 	 */
-	import { linkifyReference } from '$lib/utils/species/linkify';
-	import { formatCount } from '$lib/utils/format';
+	import { linkifyReference } from '#lib/utils/species/linkify';
+	import { formatCount } from '#lib/utils/format';
 
 	interface Props {
 		references: readonly ReferenceEntry[];

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { ArrowRight } from 'lucide-svelte';
+	import { ArrowRight } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 
-	type EntryPointIcon = typeof import('lucide-svelte').Search;
+	type EntryPointIcon = typeof import('@lucide/svelte').Search;
 	type EntryPointHref = '/' | '/map' | '/taxonomy' | '/about';
 
 	interface EntryPoint {

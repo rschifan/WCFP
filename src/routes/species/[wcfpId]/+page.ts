@@ -1,12 +1,12 @@
 import { error } from '@sveltejs/kit';
-import { base } from '$lib/utils/base';
+import { base } from '#lib/utils/base';
 import {
 	buildTaxonDistribution,
 	speciesDistributionUrl,
 	type DistributionApiRow,
 	type TaxonDistribution
-} from '$lib/services/spatial-distribution/load-distribution';
-import type { Species } from '$lib/types/species';
+} from '#lib/services/spatial-distribution/load-distribution';
+import type { Species } from '#lib/types/species';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, url, fetch }) => {

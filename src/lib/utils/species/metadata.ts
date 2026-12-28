@@ -1,5 +1,5 @@
-import { SPECIES_USE_ORDER } from '$lib/constants/portal-help';
-import type { SpeciesUses } from '$lib/types/species';
+import { SPECIES_USE_ORDER } from '#lib/constants/portal-help';
+import type { SpeciesUses } from '#lib/types/species';
 
 export function parseReferencesAll(rawValue: string | null | undefined): string[] {
 	const raw = String(rawValue ?? '').trim();

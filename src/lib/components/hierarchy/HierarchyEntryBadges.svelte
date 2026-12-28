@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { HierarchyEntryBadge } from '$lib/types/hierarchy';
+	import type { HierarchyEntryBadge } from '#lib/types/hierarchy';
 
 	interface Props {
 		badges?: readonly HierarchyEntryBadge[];

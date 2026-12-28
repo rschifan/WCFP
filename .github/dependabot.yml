@@ -19,3 +19,10 @@ updates:
         dependency-type: 'production'
       development-dependencies:
         dependency-type: 'development'
+    # Held back on purpose: typescript-eslint does not support TypeScript 7 yet, and Skeleton 5
+    # renames the theme tokens this portal's palette is built on. Remove an entry to adopt it.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@skeletonlabs/*'
+        update-types: ['version-update:semver-major']

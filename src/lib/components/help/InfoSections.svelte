@@ -7,9 +7,9 @@
 	 * numbers in different places, and a reader had no way to see which sentence a number belonged
 	 * to — the numbers existed only in the lists, never in the text.
 	 */
-	import { HierarchyEntryBadges } from '$lib/components/hierarchy';
-	import ReferenceList from '$lib/components/references/ReferenceList.svelte';
-	import type { HelpInlinePart, HelpParagraph, HelpReference, HelpSection } from '$lib/types/help';
+	import { HierarchyEntryBadges } from '#lib/components/hierarchy';
+	import ReferenceList from '#lib/components/references/ReferenceList.svelte';
+	import type { HelpInlinePart, HelpParagraph, HelpReference, HelpSection } from '#lib/types/help';
 
 	interface Props {
 		title?: string;

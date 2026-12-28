@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { AppBar, Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
-	import { Menu, House, Globe, ListTree, Info, X } from 'lucide-svelte';
+	import { Menu, House, Globe, ListTree, Info, X } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 

@@ -16,7 +16,7 @@ const SUMMARY = {
 
 describe('/+page.svelte', () => {
 	it('renders the landing page hero and entry points', async () => {
-		render(Page, { data: { summary: SUMMARY } as never });
+		await render(Page, { data: { summary: SUMMARY } as never });
 
 		const heading = page.getByRole('heading', {
 			level: 1,

@@ -1,6 +1,6 @@
-import type { Species } from '$lib/types/species';
-import { base } from '$lib/utils/base';
-import { profileApiQuery } from '$lib/utils/api-profiler';
+import type { Species } from '#lib/types/species';
+import { base } from '#lib/utils/base';
+import { profileApiQuery } from '#lib/utils/api-profiler';
 
 const speciesDetailCache = new Map<number, Species>();
 const inFlightRequests = new Map<number, Promise<Species>>();

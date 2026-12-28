@@ -1,7 +1,7 @@
-import { base } from '$lib/utils/base';
+import { base } from '#lib/utils/base';
 import type { LayoutLoad } from './$types';
-import type { RegionFeatureCollection } from '$lib/stores/region-geometry';
-import { REGION_GEOJSON_VERSION } from '$lib/stores/region-geometry';
+import type { RegionFeatureCollection } from '#lib/stores/region-geometry';
+import { REGION_GEOJSON_VERSION } from '#lib/stores/region-geometry';
 
 export const load: LayoutLoad = async ({ fetch }) => {
 	const response = await fetch(

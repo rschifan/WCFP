@@ -6,8 +6,8 @@
 		regionCodeOf,
 		type RegionFeature,
 		type RegionFeatureCollection
-	} from '$lib/stores/region-geometry';
-	import { SpeciesPanel } from '$lib/components/species';
+	} from '#lib/stores/region-geometry';
+	import { SpeciesPanel } from '#lib/components/species';
 
 	const regionCode = $derived(page.params.region as string);
 

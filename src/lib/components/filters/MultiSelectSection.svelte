@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { X } from 'lucide-svelte';
-	import type { MultiSelectSectionModel } from '$lib/types/filters';
+	import { X } from '@lucide/svelte';
+	import type { MultiSelectSectionModel } from '#lib/types/filters';
 
 	interface Props {
 		section: MultiSelectSectionModel;

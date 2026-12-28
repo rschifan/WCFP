@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { fromStore } from 'svelte/store';
-	import { createRegionTaxonomySource } from '$lib/components/taxonomy-browser';
-	import { occurrenceFilterStore } from '$lib/stores/occurrence-filter';
-	import type { TaxonomyBrowserSource } from '$lib/types/taxonomy-browser';
+	import { createRegionTaxonomySource } from '#lib/components/taxonomy-browser';
+	import { occurrenceFilterStore } from '#lib/stores/occurrence-filter';
+	import type { TaxonomyBrowserSource } from '#lib/types/taxonomy-browser';
 	import SpeciesPanelView from './SpeciesPanelView.svelte';
 
 	interface Props {

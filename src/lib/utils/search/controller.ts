@@ -1,5 +1,5 @@
 import { derived, writable, type Readable } from 'svelte/store';
-import type { AsyncSearchState, SearchInputState, SearchStatus } from '$lib/types/search';
+import type { AsyncSearchState, SearchInputState, SearchStatus } from '#lib/types/search';
 
 interface SearchInputOptions {
 	initialQuery?: string;

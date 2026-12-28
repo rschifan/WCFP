@@ -6,15 +6,15 @@
 	 * and one place the taxonomic source is rendered.
 	 */
 	import { fromStore } from 'svelte/store';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ArrowLeft } from 'lucide-svelte';
-	import TopBar from '$lib/components/layout/TopBar.svelte';
-	import Footer from '$lib/components/layout/Footer.svelte';
-	import TaxonScheda, { type SchedaView } from '$lib/components/taxon/TaxonScheda.svelte';
-	import { regionGeometryStore } from '$lib/stores/region-geometry';
-	import { formatCount } from '$lib/utils/format';
-	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
+	import { ArrowLeft } from '@lucide/svelte';
+	import TopBar from '#lib/components/layout/TopBar.svelte';
+	import Footer from '#lib/components/layout/Footer.svelte';
+	import TaxonScheda, { type SchedaView } from '#lib/components/taxon/TaxonScheda.svelte';
+	import { regionGeometryStore } from '#lib/stores/region-geometry';
+	import { formatCount } from '#lib/utils/format';
+	import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -68,10 +68,10 @@
 		const query = next === 'distribution' ? '?view=distribution' : '';
 		// resolve() plus a query string, which the rule cannot see through.
 		/* eslint-disable svelte/no-navigation-without-resolve */
-		void replaceState(
-			resolve('/species/[wcfpId]', { wcfpId: String(data.species.wcfpId) }) + query,
-			{}
-		);
+		void goto(resolve('/species/[wcfpId]', { wcfpId: String(data.species.wcfpId) }) + query, {
+			shallow: true,
+			replace: true
+		});
 		/* eslint-enable svelte/no-navigation-without-resolve */
 	}
 </script>

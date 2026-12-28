@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatCountMaxDigits } from '$lib/utils/format';
+	import { formatCountMaxDigits } from '#lib/utils/format';
 
 	type Position = 'top' | 'bottom' | 'bottom-left';
 

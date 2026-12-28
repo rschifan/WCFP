@@ -9,7 +9,7 @@
 	 * The button says what it will copy rather than just "Copy", because a page can hold more than
 	 * one of these and "Copied" alone does not tell the reader what landed on their clipboard.
 	 */
-	import { Check, Copy, TriangleAlert } from 'lucide-svelte';
+	import { Check, Copy, TriangleAlert } from '@lucide/svelte';
 	import { onDestroy } from 'svelte';
 
 	const CONFIRMATION_MS = 2000;

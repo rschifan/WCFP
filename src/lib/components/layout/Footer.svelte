@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$lib/utils/base';
+	import { base } from '#lib/utils/base';
 
 	const partnerLogos = [
 		{

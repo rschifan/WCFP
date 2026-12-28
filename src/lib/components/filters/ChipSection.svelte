@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { MultiChipSectionModel, ToggleChipSectionModel } from '$lib/types/filters';
+	import type { MultiChipSectionModel, ToggleChipSectionModel } from '#lib/types/filters';
 	import FilterChipButton from './FilterChipButton.svelte';
 
 	interface Props {

@@ -2,14 +2,14 @@
 	import { tick } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { ChevronDown, ChevronUp, Inbox, X } from 'lucide-svelte';
-	import { buildTaxonomyTraitBadges } from '$lib/components/hierarchy';
-	import { TaxonomyBrowser } from '$lib/components/taxonomy-browser';
-	import { formatCount } from '$lib/utils/format';
-	import { isPhone } from '$lib/utils/viewport';
-	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
-	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
-	import type { HierarchyEntryBadge } from '$lib/types/hierarchy';
+	import { ChevronDown, ChevronUp, Inbox, X } from '@lucide/svelte';
+	import { buildTaxonomyTraitBadges } from '#lib/components/hierarchy';
+	import { TaxonomyBrowser } from '#lib/components/taxonomy-browser';
+	import { formatCount } from '#lib/utils/format';
+	import { isPhone } from '#lib/utils/viewport';
+	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '#lib/types/taxonomy-browser';
+	import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
+	import type { HierarchyEntryBadge } from '#lib/types/hierarchy';
 
 	// On desktop (≥768px) the panel is a sidebar — grow its width so the map
 	// reflows smoothly. On mobile it takes the space under the map — slide up + fade.

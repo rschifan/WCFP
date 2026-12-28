@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { base } from '$lib/utils/base';
-	import type { Contributor } from '$lib/types/contributor';
+	import { base } from '#lib/utils/base';
+	import type { Contributor } from '#lib/types/contributor';
 
 	interface Props {
 		contributor: Contributor;

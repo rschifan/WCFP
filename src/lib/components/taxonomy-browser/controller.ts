@@ -5,20 +5,20 @@ import {
 	type TaxonomyNodeNormalized,
 	type TaxonomyQueryPayload,
 	type TaxonomyTreeIndex
-} from '$lib/types/taxonomy';
+} from '#lib/types/taxonomy';
 import type {
 	TaxonomyBrowserBootstrapState,
 	TaxonomyBrowserControllerState,
 	TaxonomyBrowserQuery,
 	TaxonomyBrowserSource,
 	TaxonomyBrowserSummary
-} from '$lib/types/taxonomy-browser';
+} from '#lib/types/taxonomy-browser';
 import {
 	hasTaxonomyBrowserQuery,
 	serializeTaxonomyBrowserQuery
-} from '$lib/types/taxonomy-browser';
-import { createAsyncSearchController, createSearchInputState } from '$lib/utils/search/controller';
-import { buildTaxonomyTreeIndex, mergeTaxonomyChildren } from '$lib/utils/taxonomy/runtime-index';
+} from '#lib/types/taxonomy-browser';
+import { createAsyncSearchController, createSearchInputState } from '#lib/utils/search/controller';
+import { buildTaxonomyTreeIndex, mergeTaxonomyChildren } from '#lib/utils/taxonomy/runtime-index';
 
 const EMPTY_TREE: TaxonomyTreeIndex = { rootId: 'root', nodesById: new Map() };
 const EMPTY_SET = new Set<string>();

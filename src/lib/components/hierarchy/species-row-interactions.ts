@@ -3,7 +3,7 @@ import type {
 	HierarchyEntryActionHandler,
 	HierarchyEntryBadge,
 	HierarchyEntryModel
-} from '$lib/types/hierarchy';
+} from '#lib/types/hierarchy';
 
 export const OPEN_MAP_ACTION_ID = 'open-map';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import type { Snippet } from 'svelte';
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';

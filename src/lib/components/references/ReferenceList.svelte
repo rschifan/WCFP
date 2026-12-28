@@ -56,8 +56,10 @@
 			href={entry.href}
 			target="_blank"
 			rel="external noopener noreferrer"
-			class="app-accent-text break-words hover:underline">{entry.label}</a
+			class="app-accent-text break-words hover:underline"
 		>
+			{entry.label}
+		</a>
 	{:else}
 		<!-- Segments, not {@html}: a citation is untrusted free text. -->
 		{#each linkifyReference(entry.label) as segment, segmentIndex (segmentIndex)}
@@ -66,8 +68,10 @@
 					href={segment.href}
 					target="_blank"
 					rel="external noopener noreferrer"
-					class="app-accent-text break-all hover:underline">{segment.text}</a
+					class="app-accent-text break-all hover:underline"
 				>
+					{segment.text}
+				</a>
 			{:else}{segment.text}{/if}
 		{/each}
 	{/if}

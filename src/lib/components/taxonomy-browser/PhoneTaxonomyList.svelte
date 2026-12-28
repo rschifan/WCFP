@@ -277,8 +277,10 @@
 									<span
 										class={node.rank === 'species' || node.rank === 'genus'
 											? 'italic'
-											: 'font-medium'}>{node.name}</span
+											: 'font-medium'}
 									>
+										{node.name}
+									</span>
 									{#if node.authors}
 										<span class="ml-1 text-xs text-slate-500">{node.authors}</span>
 									{/if}
@@ -287,8 +289,10 @@
 									<span
 										class="block truncate text-xs leading-5 text-slate-500 {node.onlySpecies
 											? 'italic'
-											: 'first-letter:uppercase'}">{detail}</span
+											: 'first-letter:uppercase'}"
 									>
+										{detail}
+									</span>
 								{/if}
 							</span>
 							{#if node.rank !== 'species'}

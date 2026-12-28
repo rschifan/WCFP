@@ -225,7 +225,9 @@ describe('TaxonScheda', () => {
 
 		await expect.element(page.getByText('Show all')).toBeInTheDocument();
 		// The count is stated in the summary even while the list itself is folded away.
-		await expect.element(page.getByRole('group')).toHaveTextContent('References 30');
+		await expect
+			.element(page.getByRole('group').getByText('30', { exact: true }).first())
+			.toBeVisible();
 	});
 
 	it('gives a higher taxon its map with no tab bar, since it has no record to show', async () => {

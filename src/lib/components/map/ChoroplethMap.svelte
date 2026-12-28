@@ -621,8 +621,10 @@
 								text-anchor="middle"
 								dominant-baseline="central"
 								fill="#1e293b"
-								style="user-select: none;">{feature.name}</text
+								style="user-select: none;"
 							>
+								{feature.name}
+							</text>
 						{/if}
 					{/each}
 				</g>

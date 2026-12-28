@@ -12,14 +12,7 @@ import type { SpeciesUseKey } from './species';
  * use this union type for normalized nodes and helpers.
  */
 export type TaxonomicRank =
-	| 'root'
-	| 'kingdom'
-	| 'phylum'
-	| 'class'
-	| 'order'
-	| 'family'
-	| 'genus'
-	| 'species';
+	'root' | 'kingdom' | 'phylum' | 'class' | 'order' | 'family' | 'genus' | 'species';
 
 /**
  * Schema metadata for the taxonomy tree.

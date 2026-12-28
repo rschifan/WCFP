@@ -128,8 +128,9 @@
 					{#if totalSpeciesCount > 0}
 						<span class="ml-1 text-sm font-normal text-slate-500">
 							{#if browserSummary.hasActiveQuery && visibleSpeciesCount !== totalSpeciesCount}
-								· <span class="app-accent-text font-medium">{formatCount(visibleSpeciesCount)}</span
-								>
+								· <span class="app-accent-text font-medium">
+									{formatCount(visibleSpeciesCount)}
+								</span>
 								of {formatCount(totalSpeciesCount)} taxa
 							{:else}
 								· {formatCount(totalSpeciesCount)} taxa

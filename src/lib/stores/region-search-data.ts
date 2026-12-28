@@ -1,5 +1,5 @@
 import { writable, type Readable } from 'svelte/store';
-import { base } from '$app/paths';
+import { base } from '$lib/utils/base';
 
 export interface RegionCountryEntry {
 	/** Country name as published in the paper — the identity of the entry. */

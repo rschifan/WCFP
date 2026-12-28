@@ -72,15 +72,7 @@ export const taxonomyBrowserPreset: HierarchyEntryPreset = {
 export const SHARED_TRAIT_BADGE_LEVELS: readonly TaxonomicEntryLevel[] = ['species'];
 
 export type TaxonomicEntryLevel =
-	| 'default'
-	| 'root'
-	| 'kingdom'
-	| 'phylum'
-	| 'class'
-	| 'order'
-	| 'family'
-	| 'genus'
-	| 'species';
+	'default' | 'root' | 'kingdom' | 'phylum' | 'class' | 'order' | 'family' | 'genus' | 'species';
 
 export function getTaxonomicEntryAppearance(
 	level: TaxonomicEntryLevel

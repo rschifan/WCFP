@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { base } from '$lib/utils/base';
 import type { LayoutLoad } from './$types';
 import type { RegionFeatureCollection } from '$lib/stores/region-geometry';
 import { REGION_GEOJSON_VERSION } from '$lib/stores/region-geometry';

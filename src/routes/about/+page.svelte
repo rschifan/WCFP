@@ -163,8 +163,9 @@
 					<a
 						href="#{id}"
 						class="inline-flex min-h-11 items-center rounded-full border border-surface-200-800 px-4 text-sm"
-						>{label}</a
 					>
+						{label}
+					</a>
 				{/each}
 			</nav>
 
@@ -204,8 +205,10 @@
 										href={WCFP_DATASET.licenceUrl}
 										target="_blank"
 										rel="external noopener noreferrer"
-										class="app-accent-text hover:underline">{WCFP_DATASET.licence}</a
+										class="app-accent-text hover:underline"
 									>
+										{WCFP_DATASET.licence}
+									</a>
 								</dd>
 							</div>
 							<div>

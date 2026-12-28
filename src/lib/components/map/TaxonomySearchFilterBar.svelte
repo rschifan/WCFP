@@ -194,21 +194,19 @@
 		];
 	});
 
-	const model = $derived.by(
-		(): FilterBarModel => ({
-			searchPlaceholder,
-			searchQuery,
-			onSearchChange,
-			onClearSearch,
-			searchStatus,
-			searchError,
-			activeFilterCount,
-			activeFilterChips,
-			onClearAll: activeFilterCount > 0 ? clearAll : undefined,
-			resultCount,
-			sections
-		})
-	);
+	const model = $derived.by((): FilterBarModel => ({
+		searchPlaceholder,
+		searchQuery,
+		onSearchChange,
+		onClearSearch,
+		searchStatus,
+		searchError,
+		activeFilterCount,
+		activeFilterChips,
+		onClearAll: activeFilterCount > 0 ? clearAll : undefined,
+		resultCount,
+		sections
+	}));
 </script>
 
 <div

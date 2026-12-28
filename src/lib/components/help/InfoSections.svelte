@@ -111,12 +111,15 @@
 										</a>
 									{:else}{part.text}{/if}{#each citations(part) as citation, citationIndex (citation.id)}<sup
 											class="ml-0.5"
-											>{#if citationIndex > 0},{/if}<a
+										>
+											{#if citationIndex > 0},{/if}<a
 												href={`#${referenceAnchor(citation.id)}`}
 												class="app-accent-text tabular-nums hover:underline"
-												aria-label={`Reference ${citation.number}`}>{citation.number}</a
-											></sup
-										>{/each}
+												aria-label={`Reference ${citation.number}`}
+											>
+												{citation.number}
+											</a>
+										</sup>{/each}
 								{/each}
 							</p>
 						{/each}

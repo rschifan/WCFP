@@ -3,16 +3,7 @@ export type HierarchyEntryIcon = typeof import('lucide-svelte').Search;
 export type HierarchyEntryActionTone = 'accent' | 'neutral' | 'subtle' | 'inline';
 export type HierarchyEntryBadgeKind = 'info' | 'status';
 export type HierarchyEntryBadgeTone =
-	| 'slate'
-	| 'amber'
-	| 'rose'
-	| 'orange'
-	| 'stone'
-	| 'purple'
-	| 'lime'
-	| 'blue'
-	| 'teal'
-	| 'indigo';
+	'slate' | 'amber' | 'rose' | 'orange' | 'stone' | 'purple' | 'lime' | 'blue' | 'teal' | 'indigo';
 export type HierarchyEntryTextTone = 'default' | 'strong' | 'muted' | 'accent';
 export type HierarchyEntryTextStyle = 'normal' | 'italic';
 export type HierarchyEntryTextWeight = 'regular' | 'medium' | 'semibold';

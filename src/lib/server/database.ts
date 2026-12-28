@@ -87,7 +87,8 @@ export async function getConnection(options?: {
 		} catch (err) {
 			conn.close();
 			throw new Error(
-				`Failed to load spatial extension: ${err instanceof Error ? err.message : String(err)}`
+				`Failed to load spatial extension: ${err instanceof Error ? err.message : String(err)}`,
+				{ cause: err }
 			);
 		}
 	}

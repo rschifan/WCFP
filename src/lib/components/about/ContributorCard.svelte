@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { base } from '$lib/utils/base';
 	import type { Contributor } from '$lib/types/contributor';
 
 	interface Props {

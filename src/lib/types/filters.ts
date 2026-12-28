@@ -48,9 +48,7 @@ export interface MultiSelectSectionModel extends BaseFilterSectionModel {
 }
 
 export type FilterSectionModel =
-	| ToggleChipSectionModel
-	| MultiChipSectionModel
-	| MultiSelectSectionModel;
+	ToggleChipSectionModel | MultiChipSectionModel | MultiSelectSectionModel;
 
 export interface FilterBarModel {
 	searchPlaceholder: string;

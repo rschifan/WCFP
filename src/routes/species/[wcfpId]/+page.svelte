@@ -66,8 +66,13 @@
 	function handleViewChange(next: SchedaView) {
 		chosenView = next;
 		const query = next === 'distribution' ? '?view=distribution' : '';
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() plus a query string
-		replaceState(resolve('/species/[wcfpId]', { wcfpId: String(data.species.wcfpId) }) + query, {});
+		// resolve() plus a query string, which the rule cannot see through.
+		/* eslint-disable svelte/no-navigation-without-resolve */
+		void replaceState(
+			resolve('/species/[wcfpId]', { wcfpId: String(data.species.wcfpId) }) + query,
+			{}
+		);
+		/* eslint-enable svelte/no-navigation-without-resolve */
 	}
 </script>
 

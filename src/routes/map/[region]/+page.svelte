@@ -24,7 +24,7 @@
 	});
 
 	function handleClose() {
-		goto(resolve('/map'), { keepFocus: true, noScroll: true });
+		goto(resolve('/map'), { reset: false });
 	}
 </script>
 

@@ -370,9 +370,9 @@
 						<a href={groupHref(rank)} class="py-3 text-sm text-surface-700-300 underline">{rank}</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{:else}
-						<span class={near ? 'text-surface-700-300 max-md:text-sm' : 'max-md:hidden'}
-							>{rank}</span
-						>
+						<span class={near ? 'text-surface-700-300 max-md:text-sm' : 'max-md:hidden'}>
+							{rank}
+						</span>
 					{/if}
 				{/each}
 			</nav>
@@ -398,8 +398,8 @@
 				{#if areaCount > 0}
 					<span>
 						· present in {formatCount(areaCount)}
-						{areaCount === 1 ? 'area' : 'areas'}</span
-					>
+						{areaCount === 1 ? 'area' : 'areas'}
+					</span>
 				{/if}
 			</p>
 		{/if}
@@ -434,9 +434,9 @@
 		>
 			<Tabs.List class="shrink-0">
 				<Tabs.Trigger value="overview" class="max-md:px-2">Overview</Tabs.Trigger>
-				<Tabs.Trigger value="distribution" class="max-md:px-2"
-					>Geographical distribution</Tabs.Trigger
-				>
+				<Tabs.Trigger value="distribution" class="max-md:px-2">
+					Geographical distribution
+				</Tabs.Trigger>
 				<Tabs.Indicator />
 			</Tabs.List>
 			<!--

@@ -71,19 +71,30 @@
 	 * tests. The URL is an enhancement — losing it must not stop the scheda opening — so a failure
 	 * here degrades to a dialog without history rather than throwing.
 	 */
+	/**
+	 * The pushes and replaces still landing, resolving to whether the dialog's history entry
+	 * exists. Both calls became asynchronous in SvelteKit 3: chained so they land in order, and so
+	 * close() can wait for the entry it has to pop.
+	 */
+	let urlSync: Promise<boolean> = Promise.resolve(false);
+
 	function syncUrl(kind: 'push' | 'replace', wcfpId: number, nextView: SchedaView): boolean {
 		const url = speciesUrl(wcfpId, nextView);
 		const state = { scheda: { wcfpId, view: nextView } };
-		try {
-			// speciesUrl() is resolve() plus a query string, which the rule cannot see through.
-			/* eslint-disable svelte/no-navigation-without-resolve */
-			if (kind === 'push') pushState(url, state);
-			else replaceState(url, state);
-			/* eslint-enable svelte/no-navigation-without-resolve */
-			return true;
-		} catch {
-			return false;
-		}
+		urlSync = urlSync.then(async (hasEntry) => {
+			try {
+				// speciesUrl() is resolve() plus a query string, which the rule cannot see through.
+				/* eslint-disable svelte/no-navigation-without-resolve */
+				if (kind === 'push') await pushState(url, state);
+				else await replaceState(url, state);
+				/* eslint-enable svelte/no-navigation-without-resolve */
+				return kind === 'push' ? true : hasEntry;
+			} catch {
+				// No router to write to (a component test): the card still works, without a URL.
+				return kind === 'push' ? false : hasEntry;
+			}
+		});
+		return true;
 	}
 
 	async function loadFor(node: TaxonomyNodeNormalized) {
@@ -200,7 +211,12 @@
 		onClose();
 		if (hadHistoryEntry) {
 			unwinding = true;
-			history.back();
+			// After any push still landing, or Back would leave the page instead of the entry.
+			void urlSync.then((hasEntry) => {
+				if (hasEntry) history.back();
+				else unwinding = false;
+			});
+			urlSync = Promise.resolve(false);
 		}
 	}
 

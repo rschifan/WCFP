@@ -186,7 +186,7 @@ describe('SpeciesPanel shared search state', () => {
 	it('resets the shared search input when the region changes', async () => {
 		expect.assertions(3);
 
-		const view = render(SpeciesPanel, {
+		const view = await render(SpeciesPanel, {
 			target: target ?? document.body,
 			props: {
 				regionCode: 'RGA',

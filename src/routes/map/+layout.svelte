@@ -2,7 +2,8 @@
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { base, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
+	import { base } from '$lib/utils/base';
 	import { fromStore } from 'svelte/store';
 	import type { FeatureCollection } from 'geojson';
 	import TopBar from '$lib/components/layout/TopBar.svelte';
@@ -38,7 +39,7 @@
 
 	function handleSelectRegion(code: string) {
 		previewRegion = null;
-		goto(resolve('/map/[region]', { region: code }), { keepFocus: true, noScroll: true });
+		goto(resolve('/map/[region]', { region: code }), { reset: false });
 	}
 
 	function handlePreviewRegion(code: string | null) {

@@ -265,7 +265,9 @@
 		{:else}
 			<ul class="divide-y divide-slate-100" aria-label={level.node?.name ?? 'Taxa'}>
 				{#each level.rows as node (node.id)}
-					{@const detail = node.rank === 'species' ? describeSpecies(node) : describeGroup(node)}
+					{const detail = $derived(
+						node.rank === 'species' ? describeSpecies(node) : describeGroup(node)
+					)}
 					<li>
 						<button
 							type="button"

@@ -324,7 +324,7 @@
 					class="mt-8 divide-y divide-surface-200-800 border-y border-surface-200-800 md:grid md:grid-cols-2 md:divide-x md:divide-y-0"
 				>
 					{#each portalFeatures as feature (feature.title)}
-						{@const Icon = feature.icon}
+						{const Icon = $derived(feature.icon)}
 						<article class="px-0 py-5 md:px-6">
 							<div class="flex size-10 items-center justify-center rounded-lg bg-surface-100-900">
 								<Icon class="size-5 text-surface-600-400" aria-hidden="true" />

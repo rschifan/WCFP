@@ -49,7 +49,7 @@
 			: 'flex shrink-0 items-center gap-1'}
 	>
 		{#each visibleActions as action (action.id)}
-			{@const Icon = action.icon}
+			{const Icon = $derived(action.icon)}
 			<button
 				type="button"
 				class={getActionClasses(action)}

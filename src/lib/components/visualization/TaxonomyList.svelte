@@ -190,34 +190,24 @@
 </script>
 
 {#snippet nodeItem(nodeId: string)}
-	{@const node = nodesById.get(nodeId)}
+	{const node = $derived(nodesById.get(nodeId))}
 	{#if node}
-		{@const childIds = node.childrenIds}
-		{@const hasKids = node.childrenLoaded ? childIds.length > 0 : node.childCount > 0}
-		{@const expanded = expandedIds.has(nodeId)}
-		{@const selected = (externalSelectedNodeId ?? selectedId) === nodeId}
-		{@const isClickable = safelyEvaluateNodePredicate(node, isNodeClickable, 'clickability')}
-		{@const appearance = getNodeAppearance(node)}
-		{@const badges = getNodeBadgesFor(node)}
-		{@const speciesInteraction = buildSpeciesInteraction(
-			node,
-			nodeId,
-			selected,
-			isClickable,
-			badges,
-			appearance
+		{const childIds = $derived(node.childrenIds)}
+		{const hasKids = $derived(node.childrenLoaded ? childIds.length > 0 : node.childCount > 0)}
+		{const expanded = $derived(expandedIds.has(nodeId))}
+		{const selected = $derived((externalSelectedNodeId ?? selectedId) === nodeId)}
+		{const isClickable = $derived(
+			safelyEvaluateNodePredicate(node, isNodeClickable, 'clickability')
 		)}
-		{@const entry = buildTaxonomyEntry(
-			node,
-			nodeId,
-			hasKids,
-			expanded,
-			selected,
-			isClickable,
-			badges,
-			appearance
+		{const appearance = $derived(getNodeAppearance(node))}
+		{const badges = $derived(getNodeBadgesFor(node))}
+		{const speciesInteraction = $derived(
+			buildSpeciesInteraction(node, nodeId, selected, isClickable, badges, appearance)
 		)}
-		{@const isLoading = loadingNodeIds?.has(nodeId) ?? false}
+		{const entry = $derived(
+			buildTaxonomyEntry(node, nodeId, hasKids, expanded, selected, isClickable, badges, appearance)
+		)}
+		{const isLoading = $derived(loadingNodeIds?.has(nodeId) ?? false)}
 
 		<!-- A plain nested list: the row inside is the control and carries the expanded state.
 		     Tree roles would promise arrow-key navigation this list does not implement. -->

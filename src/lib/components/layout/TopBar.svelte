@@ -80,8 +80,8 @@
 							</header>
 							<nav aria-label="Mobile navigation" class="flex flex-col gap-2">
 								{#each navItems as { href, label, icon: Icon } (href)}
-									{@const active = isActive(href)}
-									{@const resolvedHref = resolve(href)}
+									{const active = $derived(isActive(href))}
+									{const resolvedHref = $derived(resolve(href))}
 									<a
 										href={resolvedHref}
 										onclick={() => (drawerOpen = false)}
@@ -100,7 +100,7 @@
 			</Dialog>
 		</AppBar.Lead>
 		<AppBar.Headline>
-			{@const homeHref = resolve('/')}
+			{const homeHref = $derived(resolve('/'))}
 			{#if title}
 				<span class="truncate text-lg font-semibold md:hidden">{title}</span>
 			{/if}
@@ -117,8 +117,8 @@
 		</AppBar.Headline>
 		<AppBar.Trail class="hidden items-center gap-1 md:flex">
 			{#each navItems as { href, label, icon: Icon } (href)}
-				{@const active = isActive(href)}
-				{@const resolvedHref = resolve(href)}
+				{const active = $derived(isActive(href))}
+				{const resolvedHref = $derived(resolve(href))}
 				<a
 					href={resolvedHref}
 					data-sveltekit-preload-data="hover"

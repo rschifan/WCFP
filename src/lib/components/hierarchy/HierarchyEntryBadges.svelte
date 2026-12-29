@@ -90,7 +90,7 @@
 {#if visibleBadges.length > 0}
 	<div class="flex flex-wrap items-center gap-1 max-md:gap-x-2 max-md:gap-y-3">
 		{#each visibleBadges as badge (badge.id)}
-			{@const Icon = badge.icon}
+			{const Icon = $derived(badge.icon)}
 			{#if hasTooltip(badge)}
 				<button
 					type="button"

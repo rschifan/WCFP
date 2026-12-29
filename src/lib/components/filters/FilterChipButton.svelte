@@ -26,7 +26,7 @@
 	aria-pressed={option.selected}
 >
 	{#if option.icon}
-		{@const Icon = option.icon}
+		{const Icon = $derived(option.icon)}
 		<Icon class="h-3.5 w-3.5" aria-hidden="true" />
 	{/if}
 	{#if option.label}

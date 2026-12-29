@@ -27,8 +27,8 @@
 
 	<div class="grid border-t border-white/10 md:grid-cols-2">
 		{#each entryPoints as entry, index (entry.label)}
-			{@const Icon = entry.icon}
-			{@const resolvedHref = resolve(entry.href)}
+			{const Icon = $derived(entry.icon)}
+			{const resolvedHref = $derived(resolve(entry.href))}
 			<a
 				href={resolvedHref}
 				aria-label={`Start with ${entry.label}`}

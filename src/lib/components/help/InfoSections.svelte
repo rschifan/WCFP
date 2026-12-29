@@ -79,7 +79,7 @@
 			<article class="pb-8 {sectionIndex > 0 ? 'border-t border-surface-200-800 pt-8' : 'pt-4'}">
 				<div class="flex items-start gap-4">
 					{#if section.icon}
-						{@const Icon = section.icon}
+						{const Icon = $derived(section.icon)}
 						<div class="rounded-lg bg-surface-100-900 p-2.5">
 							<Icon class="size-5 text-surface-600-400" aria-hidden="true" />
 						</div>
@@ -155,7 +155,7 @@
 												{#if row.iconBadge}
 													<HierarchyEntryBadges badges={[row.iconBadge]} />
 												{:else if row.icon}
-													{@const RowIcon = row.icon}
+													{const RowIcon = $derived(row.icon)}
 													<div
 														class="flex size-8 items-center justify-center rounded-full bg-surface-100-900"
 													>

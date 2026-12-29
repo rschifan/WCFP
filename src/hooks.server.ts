@@ -86,7 +86,23 @@ export async function getErrorResponseBodyPreview(
 	return formatResponseBodyPreview(bodyText, contentType);
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+/**
+ * Sent on every response SvelteKit renders. The proxy in front adds none of its own. Framing is
+ * left open on purpose: the portal is read-only and may be embedded.
+ */
+export const SECURITY_HEADERS: Record<string, string> = {
+	'strict-transport-security': 'max-age=31536000',
+	'x-content-type-options': 'nosniff',
+	'referrer-policy': 'strict-origin-when-cross-origin'
+};
+
+export const handle: Handle = async (input) => {
+	const response = await logApi(input);
+	for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+	return response;
+};
+
+const logApi: Handle = async ({ event, resolve }) => {
 	if (!event.url.pathname.startsWith(`${base}/api/`)) {
 		return resolve(event);
 	}

@@ -199,7 +199,7 @@
 			</p>
 		</div>
 	{:else if distribution.status === 'success' && geoJSON}
-		{@const data = distribution.distribution}
+		{const data = $derived(distribution.distribution)}
 		{#if occurrenceStats.length > 0}
 			<!-- A one-line summary rather than oversized tiles: these are small counts, and the
 			     breakdown reads as a sentence, not a dashboard. -->
@@ -241,7 +241,7 @@
 			-->
 			<div class="mt-4 space-y-1.5">
 				{#each occurrenceStats as stat (stat.status)}
-					{@const areas = data.areasByStatus[stat.status]}
+					{const areas = $derived(data.areasByStatus[stat.status])}
 					{#if areas.length > 0}
 						<!-- Every group starts open: which status a group holds is the point, and
 						     collapsing some but not others hides part of the answer. -->
@@ -320,7 +320,7 @@
 					</p>
 					<div class="mb-6 flex flex-wrap gap-1.5 max-md:mb-3">
 						{#each recordedUses as use (use.label)}
-							{@const Icon = use.icon}
+							{const Icon = $derived(use.icon)}
 							<span class="chip preset-tonal-primary text-xs">
 								<Icon class="size-3.5" aria-hidden="true" />
 								<span>{use.label}</span>
@@ -358,7 +358,7 @@
 			>
 				{#each lineage as rank, index (rank)}
 					<!-- Phones show family and genus only; the ranks above them took two lines. -->
-					{@const near = index >= lineage.length - 2}
+					{const near = $derived(index >= lineage.length - 2)}
 					{#if index > 0}
 						<ChevronRight
 							class="size-3 {index >= lineage.length - 1 ? '' : 'max-md:hidden'}"

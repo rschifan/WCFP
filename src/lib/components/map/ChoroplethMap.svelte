@@ -534,7 +534,7 @@
 			<g bind:this={innerG}>
 				<!-- 1. Base fills + thin boundary strokes -->
 				{#each projectedFeatures as feature (feature.code ?? feature.name)}
-					{@const isSelected = feature.code !== null && feature.code === selectedRegion}
+					{const isSelected = $derived(feature.code !== null && feature.code === selectedRegion)}
 					<path
 						d={feature.d}
 						fill={classification === 'quantile'
@@ -573,7 +573,9 @@
 
 				<!-- 2. Selected region — fill overlay + border, both on top of all base fills -->
 				{#if selectedRegion}
-					{@const sf = projectedFeatures.find((f) => f.code === selectedRegion && f.hasData)}
+					{const sf = $derived(
+						projectedFeatures.find((f) => f.code === selectedRegion && f.hasData)
+					)}
 					{#if sf}
 						<path
 							d={sf.d}
@@ -590,7 +592,7 @@
 
 				<!-- 3. Hover border — skip when the hovered region is already selected -->
 				{#if effectiveHovered && effectiveHovered !== selectedRegion}
-					{@const hf = projectedFeatures.find((f) => f.code === effectiveHovered)}
+					{const hf = $derived(projectedFeatures.find((f) => f.code === effectiveHovered))}
 					{#if hf}
 						<path
 							d={hf.d}

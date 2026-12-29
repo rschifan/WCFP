@@ -275,7 +275,7 @@
 			class="absolute top-full right-0 left-0 z-30 mt-1 max-h-80 overflow-y-auto overscroll-contain rounded-md border border-slate-200 bg-white py-1 shadow-xl shadow-slate-900/15"
 		>
 			{#each results as result, idx (result.code)}
-				{@const context = contextLabel(result)}
+				{const context = $derived(contextLabel(result))}
 				<li id={optionId(result.code)} role="option" aria-selected={idx === activeIndex}>
 					<button
 						type="button"

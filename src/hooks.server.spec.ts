@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	MAX_LOGGED_RESPONSE_BODY_BYTES,
 	getErrorResponseBodyPreview,
-	getErrorResponseBodyPreviewPolicy
+	getErrorResponseBodyPreviewPolicy,
+	handle
 } from './hooks.server';
 
 describe('hooks.server API logging helpers', () => {
@@ -65,5 +66,21 @@ describe('hooks.server API logging helpers', () => {
 
 		expect(preview).toBe('<body omitted: content-length unavailable>');
 		expect(clone).not.toHaveBeenCalled();
+	});
+});
+
+describe('hooks.server security headers', () => {
+	it('adds them to pages and to API responses alike', async () => {
+		vi.spyOn(console, 'log').mockImplementation(() => {});
+		for (const path of ['/about', '/api/v1/anything']) {
+			const response = await handle({
+				event: { url: new URL(`https://example.test${path}`), request: { method: 'GET' } },
+				resolve: async () => new Response('ok')
+			} as unknown as Parameters<typeof handle>[0]);
+
+			expect(response.headers.get('strict-transport-security')).toBe('max-age=31536000');
+			expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+			expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+		}
 	});
 });

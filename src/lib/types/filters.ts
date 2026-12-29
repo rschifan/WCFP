@@ -1,4 +1,4 @@
-import type { Search } from 'lucide-svelte';
+import type { Search } from '@lucide/svelte';
 import type { SearchStatus } from './search';
 
 export type FilterIcon = typeof Search;

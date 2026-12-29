@@ -1,13 +1,13 @@
-import { base } from '$lib/utils/base';
+import { base } from '#lib/utils/base';
 import type {
 	TaxonomyBootstrapPayload,
 	TaxonomyChildrenPayload,
 	TaxonomyFamiliesPayload,
 	TaxonomyQueryPayload
-} from '$lib/types/taxonomy';
-import type { TaxonomyBrowserQuery, TaxonomyBrowserSource } from '$lib/types/taxonomy-browser';
-import { serializeTaxonomyBrowserQuery } from '$lib/types/taxonomy-browser';
-import { profileApiQuery } from '$lib/utils/api-profiler';
+} from '#lib/types/taxonomy';
+import type { TaxonomyBrowserQuery, TaxonomyBrowserSource } from '#lib/types/taxonomy-browser';
+import { serializeTaxonomyBrowserQuery } from '#lib/types/taxonomy-browser';
+import { profileApiQuery } from '#lib/utils/api-profiler';
 
 function readApiData<T>(url: string, signal?: AbortSignal): Promise<T> {
 	return profileApiQuery(url, async () => {

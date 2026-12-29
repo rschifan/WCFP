@@ -1,14 +1,14 @@
-import { Dna, TreeDeciduous } from 'lucide-svelte';
-import { ABOUT_USE_CATEGORIES, SPECIES_USE_ORDER } from '$lib/constants/portal-help';
-import type { SpeciesUseKey } from '$lib/types/species';
-import type { OccurrenceStatusFilter, TaxonomyTraitEntry } from '$lib/types/taxonomy';
+import { Dna, TreeDeciduous } from '@lucide/svelte';
+import { ABOUT_USE_CATEGORIES, SPECIES_USE_ORDER } from '#lib/constants/portal-help';
+import type { SpeciesUseKey } from '#lib/types/species';
+import type { OccurrenceStatusFilter, TaxonomyTraitEntry } from '#lib/types/taxonomy';
 import type {
 	HierarchyEntryBadge,
 	HierarchyEntryBadgeTone,
 	HierarchyEntryIcon,
 	HierarchyEntryModel,
 	HierarchyEntryPreset
-} from '$lib/types/hierarchy';
+} from '#lib/types/hierarchy';
 
 interface SpeciesBadgeDefinition {
 	label: string;

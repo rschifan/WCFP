@@ -1,6 +1,6 @@
 import { error, json } from '@sveltejs/kit';
-import { CACHE_PUBLIC_1H, parseRegionCode, parseStatus } from '$lib/server/params.js';
-import { assertRegionExists, getRegionTaxonomyChildren } from '$lib/server/region-taxonomy.js';
+import { CACHE_PUBLIC_1H, parseRegionCode, parseStatus } from '#lib/server/params.js';
+import { assertRegionExists, getRegionTaxonomyChildren } from '#lib/server/region-taxonomy.js';
 
 export const GET = async ({ params, url }) => {
 	const code = parseRegionCode(params.region);
@@ -8,7 +8,7 @@ export const GET = async ({ params, url }) => {
 	const parentId = url.searchParams.get('parentId')?.trim();
 
 	if (!parentId) {
-		error(400, { message: 'parentId is required' });
+		error(400, 'parentId is required');
 	}
 	await assertRegionExists(code);
 

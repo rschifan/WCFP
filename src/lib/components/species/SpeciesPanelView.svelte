@@ -2,30 +2,34 @@
 	import { tick } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { ChevronDown, ChevronUp, Inbox, X } from 'lucide-svelte';
-	import { buildTaxonomyTraitBadges } from '$lib/components/hierarchy';
-	import { TaxonomyBrowser } from '$lib/components/taxonomy-browser';
-	import { formatCount } from '$lib/utils/format';
-	import { isPhone } from '$lib/utils/viewport';
-	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '$lib/types/taxonomy-browser';
-	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
-	import type { HierarchyEntryBadge } from '$lib/types/hierarchy';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { ChevronDown, ChevronUp, Inbox, X } from '@lucide/svelte';
+	import { buildTaxonomyTraitBadges } from '#lib/components/hierarchy';
+	import { TaxonomyBrowser } from '#lib/components/taxonomy-browser';
+	import { formatCount } from '#lib/utils/format';
+	import { isPhone } from '#lib/utils/viewport';
+	import type { TaxonomyBrowserSource, TaxonomyBrowserSummary } from '#lib/types/taxonomy-browser';
+	import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
+	import type { HierarchyEntryBadge } from '#lib/types/hierarchy';
 
 	// On desktop (≥768px) the panel is a sidebar — grow its width so the map
 	// reflows smoothly. On mobile it takes the space under the map — slide up + fade.
+	// Svelte runs transitions through the Web Animations API, which the reduced-motion rule in
+	// layout.css cannot reach, so the durations are zeroed here.
 	function panelTransition(node: HTMLElement) {
+		const still = prefersReducedMotion.current;
 		const isDesktop =
 			typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
 		if (isDesktop) {
 			const width = node.getBoundingClientRect().width || 416;
 			return {
-				duration: 220,
+				duration: still ? 0 : 220,
 				easing: cubicOut,
 				css: (t: number) =>
 					`width: ${t * width}px; min-width: 0; overflow: hidden; opacity: ${0.6 + t * 0.4};`
 			};
 		}
-		return fly(node, { y: 24, duration: 200, easing: cubicOut });
+		return fly(node, { y: 24, duration: still ? 0 : 200, easing: cubicOut });
 	}
 
 	interface Props {
@@ -87,7 +91,7 @@
 {#snippet emptyState()}
 	<div
 		class="flex h-48 items-center justify-center px-6 text-center"
-		transition:fade={{ duration: 150 }}
+		transition:fade={{ duration: prefersReducedMotion.current ? 0 : 150 }}
 	>
 		<div>
 			<div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-slate-100">

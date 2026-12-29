@@ -2,10 +2,10 @@
 	import { browser } from '$app/env';
 	import type { Snippet } from 'svelte';
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
-	import { buildRootPaletteCss } from '$lib/constants/palette';
-	import type { RegionFeatureCollection } from '$lib/stores/region-geometry';
-	import { primeRegionGeometryStore } from '$lib/stores/region-geometry';
+	import favicon from '#lib/assets/favicon.svg';
+	import { buildRootPaletteCss } from '#lib/constants/palette';
+	import type { RegionFeatureCollection } from '#lib/stores/region-geometry';
+	import { primeRegionGeometryStore } from '#lib/stores/region-geometry';
 
 	let {
 		children,

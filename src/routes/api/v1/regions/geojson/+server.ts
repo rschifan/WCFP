@@ -5,9 +5,9 @@
  */
 
 import { json } from '@sveltejs/kit';
-import { getConnection } from '$lib/server/database.js';
-import { CACHE_PUBLIC_1H } from '$lib/server/params.js';
-import { getGeoFeatures } from '$lib/server/queries.js';
+import { getConnection } from '#lib/server/database.js';
+import { CACHE_PUBLIC_1H } from '#lib/server/params.js';
+import { getGeoFeatures } from '#lib/server/queries.js';
 import type { Connection } from 'duckdb';
 import type { FeatureCollection } from 'geojson';
 

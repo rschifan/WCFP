@@ -2,10 +2,10 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TaxonScheda from './TaxonScheda.svelte';
-import type { RegionFeatureCollection } from '$lib/stores/region-geometry';
-import type { Species } from '$lib/types/species';
-import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
-import { buildTaxonDistribution } from '$lib/services/spatial-distribution/load-distribution';
+import type { RegionFeatureCollection } from '#lib/stores/region-geometry';
+import type { Species } from '#lib/types/species';
+import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
+import { buildTaxonDistribution } from '#lib/services/spatial-distribution/load-distribution';
 
 const GUAVA: Species = {
 	wcfpId: 14370,
@@ -79,7 +79,7 @@ describe('TaxonScheda', () => {
 	it('gives a species both tabs and names its taxonomic registry', async () => {
 		expect.assertions(4);
 
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode(),
 			species: GUAVA,
 			distribution: { status: 'success', distribution: DISTRIBUTION },
@@ -103,7 +103,7 @@ describe('TaxonScheda', () => {
 		expect.assertions(3);
 
 		const onRetry = vi.fn();
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode(),
 			species: null,
 			speciesError: 'Failed to load species details (HTTP 500)',
@@ -124,7 +124,7 @@ describe('TaxonScheda', () => {
 	it('cites the taxonomic source exactly once', async () => {
 		expect.assertions(1);
 
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode(),
 			species: GUAVA,
 			distribution: { status: 'no-data' },
@@ -139,7 +139,7 @@ describe('TaxonScheda', () => {
 	it('lists only the uses on record', async () => {
 		expect.assertions(4);
 
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode(),
 			species: GUAVA,
 			distribution: { status: 'success', distribution: DISTRIBUTION },
@@ -161,7 +161,7 @@ describe('TaxonScheda', () => {
 	it('drops the uses section entirely when nothing is recorded', async () => {
 		expect.assertions(1);
 
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode(),
 			species: { ...GUAVA, uses: undefined },
 			distribution: { status: 'no-data' },
@@ -176,7 +176,7 @@ describe('TaxonScheda', () => {
 	it('groups areas under one root per status, and omits statuses with no areas', async () => {
 		expect.assertions(4);
 
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode(),
 			species: GUAVA,
 			distribution: { status: 'success', distribution: DISTRIBUTION },
@@ -196,7 +196,7 @@ describe('TaxonScheda', () => {
 	it('cites the registry record and reports an absent bibliography', async () => {
 		expect.assertions(2);
 
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode(),
 			species: GUAVA,
 			distribution: { status: 'no-data' },
@@ -214,7 +214,7 @@ describe('TaxonScheda', () => {
 		expect.assertions(2);
 
 		const many = Array.from({ length: 30 }, (_, i) => `Reference ${i + 1}`);
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode(),
 			species: { ...GUAVA, referencesAll: many },
 			distribution: { status: 'no-data' },
@@ -225,15 +225,14 @@ describe('TaxonScheda', () => {
 
 		await expect.element(page.getByText('Show all')).toBeInTheDocument();
 		// The count is stated in the summary even while the list itself is folded away.
-		await expect
-			.element(page.getByRole('group').getByText('30', { exact: true }).first())
-			.toBeVisible();
+		const summary = page.getByRole('group').element().querySelector('summary');
+		expect(summary?.textContent?.replace(/\s+/g, ' ')).toContain('References 30');
 	});
 
 	it('gives a higher taxon its map with no tab bar, since it has no record to show', async () => {
 		expect.assertions(2);
 
-		render(TaxonScheda, {
+		await render(TaxonScheda, {
 			taxon: speciesNode({
 				id: 'Myrtaceae/Psidium',
 				name: 'Psidium',

@@ -2,8 +2,8 @@ import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TaxonomyList from './TaxonomyList.svelte';
-import type { Species } from '$lib/types/species';
-import type { TaxonomyTreeIndex } from '$lib/types/taxonomy';
+import type { Species } from '#lib/types/species';
+import type { TaxonomyTreeIndex } from '#lib/types/taxonomy';
 
 const SAMPLE_SPECIES: Species[] = [
 	{
@@ -141,7 +141,7 @@ describe('TaxonomyList species detail integration', () => {
 		expect.assertions(4);
 		const onNodeSelect = vi.fn();
 
-		render(TaxonomyList, {
+		await render(TaxonomyList, {
 			target: target ?? document.body,
 			props: {
 				data: DATA,
@@ -168,7 +168,7 @@ describe('TaxonomyList species detail integration', () => {
 		expect.assertions(4);
 		const onNodeSelect = vi.fn();
 
-		render(TaxonomyList, {
+		await render(TaxonomyList, {
 			target: target ?? document.body,
 			props: {
 				data: DATA,

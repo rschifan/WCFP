@@ -9,7 +9,7 @@
 	 * The button says what it will copy rather than just "Copy", because a page can hold more than
 	 * one of these and "Copied" alone does not tell the reader what landed on their clipboard.
 	 */
-	import { Check, Copy, TriangleAlert } from 'lucide-svelte';
+	import { Check, Copy, TriangleAlert } from '@lucide/svelte';
 	import { onDestroy } from 'svelte';
 
 	const CONFIRMATION_MS = 2000;
@@ -59,7 +59,7 @@
 
 <button
 	type="button"
-	class="inline-flex items-center gap-1.5 text-xs text-surface-600-400 transition-colors hover:text-surface-950-50 {className}"
+	class="tap-area inline-flex items-center gap-1.5 text-xs text-surface-600-400 transition-colors hover:text-surface-950-50 {className}"
 	onclick={copy}
 >
 	<!-- Announced, not just shown: the outcome is the only feedback there is, and a reader using a

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '$lib/types/taxonomy';
+import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '#lib/types/taxonomy';
 import { describeSpecies, rankMatches, sortLevel } from './phone-list';
 
 function node(

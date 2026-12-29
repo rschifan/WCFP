@@ -13,9 +13,8 @@ export default defineConfig({
 			preprocess: vitePreprocess(),
 			// The application relies on SSR/API routes backed by DuckDB, so adapter-node is required.
 			adapter: adapter(),
-			// relative: false so that $lib/utils/base reads the same prefix on server and client.
-			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false },
-			alias: { $lib: 'src/lib' }
+			// relative: false so that #lib/utils/base reads the same prefix on server and client.
+			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false }
 		}),
 		devtoolsJson()
 	],

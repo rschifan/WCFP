@@ -1,7 +1,7 @@
-import { TreeDeciduous } from 'lucide-svelte';
-import { FILTER_USE_CATEGORIES } from '$lib/constants/portal-help';
-import type { ActiveFilterChip, FilterSectionModel } from '$lib/types/filters';
-import type { SpeciesUseKey } from '$lib/types/species';
+import { TreeDeciduous } from '@lucide/svelte';
+import { FILTER_USE_CATEGORIES } from '#lib/constants/portal-help';
+import type { ActiveFilterChip, FilterSectionModel } from '#lib/types/filters';
+import type { SpeciesUseKey } from '#lib/types/species';
 
 export interface TraitLifeformOption {
 	value: string;

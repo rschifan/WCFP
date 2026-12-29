@@ -1,4 +1,4 @@
-import type { Contributor } from '$lib/types/contributor';
+import type { Contributor } from '#lib/types/contributor';
 
 /**
  * List of contributors to the World Checklist of Food Plants (WCFP)

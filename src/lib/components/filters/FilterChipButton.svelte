@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { FilterOption } from '$lib/types/filters';
+	import type { FilterOption } from '#lib/types/filters';
 
 	interface Props {
 		option: FilterOption;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronRight } from 'lucide-svelte';
+	import { ChevronRight } from '@lucide/svelte';
 	import HierarchyEntryActions from './HierarchyEntryActions.svelte';
 	import HierarchyEntryBadges from './HierarchyEntryBadges.svelte';
 	import type {
@@ -7,7 +7,7 @@
 		HierarchyEntryActionHandler,
 		HierarchyEntryModel,
 		HierarchyEntryPreset
-	} from '$lib/types/hierarchy';
+	} from '#lib/types/hierarchy';
 
 	interface Props {
 		entry: HierarchyEntryModel;

@@ -13,7 +13,7 @@ A SvelteKit application for exploring and visualizing the World Checklist of Foo
 
 ### Prerequisites
 
-- Node.js 22 or higher
+- Node.js 22.17 or higher
 - pnpm 9 (`corepack enable` picks the version pinned in `package.json`)
 - For the browser tests: `pnpm exec playwright install chromium`
 

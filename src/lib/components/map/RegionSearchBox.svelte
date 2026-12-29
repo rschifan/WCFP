@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { Search, X, MapPin } from 'lucide-svelte';
-	import { loadRegionSearchData, regionSearchDataStore } from '$lib/stores/region-search-data';
-	import { regionGeometryStore } from '$lib/stores/region-geometry';
-	import { isPhone } from '$lib/utils/viewport';
+	import { Search, X, MapPin } from '@lucide/svelte';
+	import { loadRegionSearchData, regionSearchDataStore } from '#lib/stores/region-search-data';
+	import { regionGeometryStore } from '#lib/stores/region-geometry';
+	import { isPhone } from '#lib/utils/viewport';
 
 	interface Props {
 		onSelectRegion: (code: string) => void;
@@ -295,7 +295,7 @@
 							{/if}
 						</span>
 						<span
-							class="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-slate-600"
+							class="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-slate-600 max-md:text-xs"
 						>
 							{result.code}
 						</span>

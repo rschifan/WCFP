@@ -1,4 +1,4 @@
-import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '$lib/types/taxonomy';
+import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '#lib/types/taxonomy';
 
 function cloneNode(node: TaxonomyNodeNormalized): TaxonomyNodeNormalized {
 	return {

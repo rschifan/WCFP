@@ -1,8 +1,8 @@
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
-import type { TaxonomyBrowserSource } from '$lib/types/taxonomy-browser';
+import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
+import type { TaxonomyBrowserSource } from '#lib/types/taxonomy-browser';
 import TaxonomyBrowser from './TaxonomyBrowser.svelte';
 
 function node(
@@ -89,7 +89,7 @@ describe('the taxonomy on a phone', () => {
 
 	it('starts from the families, largest first, and goes down and back one list at a time', async () => {
 		expect.assertions(6);
-		render(TaxonomyBrowser, { source: createSource() });
+		await render(TaxonomyBrowser, { source: createSource() });
 
 		await expect.element(page.getByRole('button', { name: /^Rosaceae/ })).toBeVisible();
 		expect(rows()).toEqual(['Rosaceae', 'Fagaceae']);
@@ -107,7 +107,7 @@ describe('the taxonomy on a phone', () => {
 
 	it('names the species of a single-species genus and opens it directly', async () => {
 		expect.assertions(1);
-		render(TaxonomyBrowser, { source: createSource() });
+		await render(TaxonomyBrowser, { source: createSource() });
 
 		await page.getByRole('button', { name: /^Rosaceae/ }).click();
 		await page.getByRole('button', { name: /^Malus Malus domestica/ }).click();
@@ -118,7 +118,7 @@ describe('the taxonomy on a phone', () => {
 
 	it('shows a search as one ranked list that says where each group belongs', async () => {
 		expect.assertions(2);
-		render(TaxonomyBrowser, { source: createSource() });
+		await render(TaxonomyBrowser, { source: createSource() });
 
 		await page.getByPlaceholder('Scientific name').fill('rosa');
 		await expect
@@ -129,7 +129,7 @@ describe('the taxonomy on a phone', () => {
 
 	it('says so when a narrowed level has nothing left', async () => {
 		expect.assertions(1);
-		render(TaxonomyBrowser, {
+		await render(TaxonomyBrowser, {
 			source: createSource({ loadChildren: async (parentId) => ({ parentId, nodes: [] }) })
 		});
 
@@ -145,7 +145,7 @@ describe('the taxonomy on a phone', () => {
 			parentId: 'Plantae/Poales',
 			count: 1
 		};
-		render(TaxonomyBrowser, {
+		await render(TaxonomyBrowser, {
 			source: createSource({ loadFamilies: async () => ({ nodes: [ROSACEAE, twin, FAGACEAE] }) })
 		});
 
@@ -156,7 +156,7 @@ describe('the taxonomy on a phone', () => {
 	it('uses the phone layout on a phone held sideways', async () => {
 		expect.assertions(1);
 		await page.viewport(844, 390);
-		render(TaxonomyBrowser, { source: createSource() });
+		await render(TaxonomyBrowser, { source: createSource() });
 
 		await expect.element(page.getByPlaceholder('Scientific name')).toBeVisible();
 	});
@@ -167,7 +167,7 @@ describe('the taxonomy on a phone', () => {
 			.fn<NonNullable<TaxonomyBrowserSource['loadFamilies']>>()
 			.mockRejectedValueOnce(new Error('offline'))
 			.mockResolvedValue({ nodes: [ROSACEAE] });
-		render(TaxonomyBrowser, { source: createSource({ loadFamilies }) });
+		await render(TaxonomyBrowser, { source: createSource({ loadFamilies }) });
 
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await page.getByRole('button', { name: 'Try again' }).click();
@@ -205,7 +205,7 @@ describe('the taxonomy on a phone', () => {
 
 	it('opens the filters as a sheet with the most common life forms as buttons', async () => {
 		expect.assertions(2);
-		render(TaxonomyBrowser, { source: createSource() });
+		await render(TaxonomyBrowser, { source: createSource() });
 
 		await page.getByRole('button', { name: 'Filters' }).click();
 		await page.getByRole('button', { name: 'tree' }).click();

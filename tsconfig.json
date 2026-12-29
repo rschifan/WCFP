@@ -12,6 +12,12 @@
 		"skipLibCheck": true,
 		"sourceMap": true,
 		"strict": true,
-		"moduleResolution": "bundler"
+		"moduleResolution": "bundler",
+		// `#lib` is a package.json subpath import. Vite resolves it without file extensions;
+		// TypeScript only does so through `paths`, so the two mappings must stay the same.
+		"paths": {
+			"#lib": ["./src/lib"],
+			"#lib/*": ["./src/lib/*"]
+		}
 	}
 }

@@ -1,5 +1,5 @@
 import type { Handle } from '@sveltejs/kit/hooks';
-import { base } from '$lib/utils/base';
+import { base } from '#lib/utils/base';
 
 export const MAX_LOGGED_RESPONSE_BODY_BYTES = 4096;
 

@@ -9,9 +9,9 @@ import {
 	Skull,
 	Users,
 	Wheat
-} from 'lucide-svelte';
-import type { HierarchyEntryBadgeTone } from '$lib/types/hierarchy';
-import type { SpeciesUseKey } from '$lib/types/species';
+} from '@lucide/svelte';
+import type { HierarchyEntryBadgeTone } from '#lib/types/hierarchy';
+import type { SpeciesUseKey } from '#lib/types/species';
 
 export type PortalIcon = typeof Pill;
 

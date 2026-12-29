@@ -1,5 +1,5 @@
-import { ABOUT_USE_CATEGORIES, ADDITIONAL_USE_CATEGORIES } from '$lib/constants/portal-help';
-import type { HelpReference, HelpSection } from '$lib/types/help';
+import { ABOUT_USE_CATEGORIES, ADDITIONAL_USE_CATEGORIES } from '#lib/constants/portal-help';
+import type { HelpReference, HelpSection } from '#lib/types/help';
 
 const humanFood = ABOUT_USE_CATEGORIES.find((category) => category.key === 'humanFood');
 

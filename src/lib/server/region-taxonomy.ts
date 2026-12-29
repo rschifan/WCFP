@@ -25,9 +25,9 @@ import type {
 	TaxonomyChildrenPayload,
 	TaxonomyNodeNormalized,
 	TaxonomyQueryPayload
-} from '$lib/types/taxonomy';
-import { SPECIES_USE_ORDER } from '$lib/constants/portal-help';
-import type { SpeciesUseKey } from '$lib/types/species';
+} from '#lib/types/taxonomy';
+import { SPECIES_USE_ORDER } from '#lib/constants/portal-help';
+import type { SpeciesUseKey } from '#lib/types/species';
 
 const ROOT_ID = 'region-root';
 
@@ -269,7 +269,7 @@ export async function assertRegionExists(code: string): Promise<void> {
 	const conn = borrowConnection();
 	try {
 		if (!(await regionExists(conn, code))) {
-			error(404, { message: `Region ${code} not found` });
+			error(404, `Region ${code} not found`);
 		}
 	} finally {
 		releaseConnection(conn);

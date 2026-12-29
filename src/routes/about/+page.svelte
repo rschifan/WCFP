@@ -6,20 +6,20 @@
 	 * post-submission audit moved the published total from 26,632 to 26,622 and the page went on
 	 * showing the old number; deriving them means the page cannot disagree with the data it serves.
 	 */
-	import { Database, ExternalLink, Globe, ListTree, Scale } from 'lucide-svelte';
-	import ContributorCard from '$lib/components/about/ContributorCard.svelte';
-	import { HierarchyEntryBadges } from '$lib/components/hierarchy';
-	import InfoSections from '$lib/components/help/InfoSections.svelte';
-	import Footer from '$lib/components/layout/Footer.svelte';
-	import TopBar from '$lib/components/layout/TopBar.svelte';
-	import CopyButton from '$lib/components/ui/CopyButton.svelte';
-	import { WCFP_DATASET } from '$lib/constants/dataset';
-	import { ADDITIONAL_USE_CATEGORIES } from '$lib/constants/portal-help';
-	import { APP_MAP_PALETTE } from '$lib/constants/palette';
-	import { aboutHelpSections, aboutReferences } from '$lib/data/about-help';
-	import { contributors } from '$lib/data/contributors';
-	import { OCCURRENCE_LABELS, OCCURRENCE_ORDER } from '$lib/map/color-scale';
-	import { formatCount } from '$lib/utils/format';
+	import { Database, ExternalLink, Globe, ListTree, Scale } from '@lucide/svelte';
+	import ContributorCard from '#lib/components/about/ContributorCard.svelte';
+	import { HierarchyEntryBadges } from '#lib/components/hierarchy';
+	import InfoSections from '#lib/components/help/InfoSections.svelte';
+	import Footer from '#lib/components/layout/Footer.svelte';
+	import TopBar from '#lib/components/layout/TopBar.svelte';
+	import CopyButton from '#lib/components/ui/CopyButton.svelte';
+	import { WCFP_DATASET } from '#lib/constants/dataset';
+	import { ADDITIONAL_USE_CATEGORIES } from '#lib/constants/portal-help';
+	import { APP_MAP_PALETTE } from '#lib/constants/palette';
+	import { aboutHelpSections, aboutReferences } from '#lib/data/about-help';
+	import { contributors } from '#lib/data/contributors';
+	import { OCCURRENCE_LABELS, OCCURRENCE_ORDER } from '#lib/map/color-scale';
+	import { formatCount } from '#lib/utils/format';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -94,7 +94,7 @@
 	/>
 </svelte:head>
 
-<div class="flex min-h-screen w-full flex-col">
+<div class="flex min-h-dvh w-full flex-col">
 	<header class="shrink-0">
 		<TopBar />
 	</header>
@@ -189,7 +189,7 @@
 							href={WCFP_DATASET.url}
 							target="_blank"
 							rel="external noopener noreferrer"
-							class="app-accent-button btn"
+							class="app-accent-button btn max-md:min-h-11"
 						>
 							<Database class="size-4" aria-hidden="true" />
 							<span>Get the data on {WCFP_DATASET.repository}</span>
@@ -205,7 +205,7 @@
 										href={WCFP_DATASET.licenceUrl}
 										target="_blank"
 										rel="external noopener noreferrer"
-										class="app-accent-text hover:underline"
+										class="app-accent-text tap-area hover:underline"
 									>
 										{WCFP_DATASET.licence}
 									</a>

@@ -2,10 +2,11 @@
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
 	import { slide } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { Search, Filter, X, ChevronDown, LoaderCircle, CircleAlert } from 'lucide-svelte';
-	import type { FilterBarModel } from '$lib/types/filters';
-	import { formatCount } from '$lib/utils/format';
-	import { isPhone } from '$lib/utils/viewport';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { Search, Filter, X, ChevronDown, LoaderCircle, CircleAlert } from '@lucide/svelte';
+	import type { FilterBarModel } from '#lib/types/filters';
+	import { formatCount } from '#lib/utils/format';
+	import { isPhone } from '#lib/utils/viewport';
 	import ActiveFilterChips from './ActiveFilterChips.svelte';
 	import FilterSection from './FilterSection.svelte';
 
@@ -65,7 +66,7 @@
 			<Filter class="h-3.5 w-3.5" />
 			Filters
 			{#if model.activeFilterCount > 0}
-				<span class="app-accent-badge rounded-full px-1.5 text-[11px] font-semibold">
+				<span class="app-accent-badge rounded-full px-1.5 text-[11px] font-semibold max-md:text-xs">
 					{model.activeFilterCount}
 				</span>
 			{/if}
@@ -103,7 +104,7 @@
 	{#if !isPhone.current && filtersExpanded && inlineSections.length > 0}
 		<div
 			class="min-h-0 flex-1 space-y-3 overflow-y-auto border-t border-slate-100 px-3 py-2.5"
-			transition:slide={{ duration: 200, easing: cubicOut }}
+			transition:slide={{ duration: prefersReducedMotion.current ? 0 : 200, easing: cubicOut }}
 		>
 			{#each inlineSections as section (section.id)}
 				<FilterSection {section} />

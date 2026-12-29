@@ -11,18 +11,18 @@
 	 * map is navigation rather than something to cite.
 	 */
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
-	import { X } from 'lucide-svelte';
+	import { X } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { resolve } from '$app/paths';
-	import { pushState, replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import TaxonScheda, { type DistributionState, type SchedaView } from './TaxonScheda.svelte';
-	import { regionGeometryStore } from '$lib/stores/region-geometry';
-	import { fetchSpeciesDetail } from '$lib/services/species/detail-cache';
-	import { loadTaxonDistribution } from '$lib/services/spatial-distribution/load-distribution';
-	import type { Species } from '$lib/types/species';
-	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
+	import { regionGeometryStore } from '#lib/stores/region-geometry';
+	import { fetchSpeciesDetail } from '#lib/services/species/detail-cache';
+	import { loadTaxonDistribution } from '#lib/services/spatial-distribution/load-distribution';
+	import type { Species } from '#lib/types/species';
+	import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
 
 	interface Props {
 		/** The open taxon, or null when the dialog is closed. */
@@ -43,7 +43,7 @@
 
 	let distributionController: AbortController | null = null;
 	let loadId = 0;
-	/** True between our pushState and the matching pop, so close() knows to unwind history. */
+	/** True between our history push and the matching pop, so close() knows to unwind history. */
 	let pushedHistoryEntry = $state(false);
 	// True between close() calling history.back() and the popstate it raises.
 	let unwinding = false;
@@ -67,34 +67,34 @@
 	}
 
 	/**
-	 * Shallow routing needs the client router, which is absent before hydration and in component
-	 * tests. The URL is an enhancement — losing it must not stop the scheda opening — so a failure
-	 * here degrades to a dialog without history rather than throwing.
-	 */
-	/**
 	 * The pushes and replaces still landing, resolving to whether the dialog's history entry
-	 * exists. Both calls became asynchronous in SvelteKit 3: chained so they land in order, and so
+	 * exists. Shallow navigation is asynchronous: chained so the calls land in order, and so
 	 * close() can wait for the entry it has to pop.
 	 */
 	let urlSync: Promise<boolean> = Promise.resolve(false);
 
-	function syncUrl(kind: 'push' | 'replace', wcfpId: number, nextView: SchedaView): boolean {
+	/**
+	 * Shallow routing needs the client router, which is absent before hydration and in component
+	 * tests. The URL is an enhancement — losing it must not stop the scheda opening — so a failure
+	 * here degrades to a dialog without history rather than throwing.
+	 */
+	function syncUrl(kind: 'push' | 'replace', wcfpId: number, nextView: SchedaView): void {
 		const url = speciesUrl(wcfpId, nextView);
 		const state = { scheda: { wcfpId, view: nextView } };
 		urlSync = urlSync.then(async (hasEntry) => {
 			try {
 				// speciesUrl() is resolve() plus a query string, which the rule cannot see through.
 				/* eslint-disable svelte/no-navigation-without-resolve */
-				if (kind === 'push') await pushState(url, state);
-				else await replaceState(url, state);
+				await goto(url, { state, shallow: true, replace: kind === 'replace' });
 				/* eslint-enable svelte/no-navigation-without-resolve */
-				return kind === 'push' ? true : hasEntry;
+				// A replace only ever rewrites an entry that is ours (this card's, or one the
+				// browser's Forward button brought back), so either call leaves one to pop.
+				return true;
 			} catch {
 				// No router to write to (a component test): the card still works, without a URL.
 				return kind === 'push' ? false : hasEntry;
 			}
 		});
-		return true;
 	}
 
 	async function loadFor(node: TaxonomyNodeNormalized) {
@@ -148,7 +148,7 @@
 			return;
 		}
 
-		// untrack: pushState below writes page.state, and reading it as a dependency would make
+		// untrack: the push below writes page.state, and reading it as a dependency would make
 		// this effect retrigger and load the distribution a second time.
 		untrack(() => {
 			view = node.hasDistribution && node.rank !== 'species' ? 'distribution' : initialView;
@@ -160,9 +160,8 @@
 			} else if (node.rank === 'species' && typeof node.wcfpId === 'number') {
 				// An entry already ours (the dialog went from one species to another) is rewritten,
 				// not stacked: Back still closes the dialog, and the URL names the species shown.
-				pushedHistoryEntry = page.state.scheda
-					? syncUrl('replace', node.wcfpId, view)
-					: syncUrl('push', node.wcfpId, view);
+				syncUrl(page.state.scheda ? 'replace' : 'push', node.wcfpId, view);
+				pushedHistoryEntry = true;
 			}
 
 			void loadFor(node);
@@ -191,7 +190,7 @@
 
 	function handleViewChange(next: SchedaView) {
 		view = next;
-		// replaceState, not pushState: switching tabs should not cost a Back press.
+		// A replace, not a push: switching tabs should not cost a Back press.
 		if (pushedHistoryEntry && taxon && typeof taxon.wcfpId === 'number') {
 			syncUrl('replace', taxon.wcfpId, next);
 		}

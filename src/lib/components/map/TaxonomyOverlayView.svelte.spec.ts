@@ -5,7 +5,7 @@ import {
 	clearRegionGeometryStore,
 	primeRegionGeometryStore,
 	type RegionFeatureCollection
-} from '$lib/stores/region-geometry';
+} from '#lib/stores/region-geometry';
 import TaxonomyOverlayViewHarness from './TaxonomyOverlayViewHarness.svelte';
 
 const BOOTSTRAP_PAYLOAD = {
@@ -229,7 +229,7 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 	it('only requests the final taxonomy query when typing quickly', async () => {
 		expect.assertions(4);
 
-		render(TaxonomyOverlayViewHarness, {
+		await render(TaxonomyOverlayViewHarness, {
 			target: createTarget()
 		});
 
@@ -252,7 +252,7 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 	it('renders DB-backed query results when typing in the taxonomy search box', async () => {
 		expect.assertions(3);
 
-		render(TaxonomyOverlayViewHarness, {
+		await render(TaxonomyOverlayViewHarness, {
 			target: createTarget()
 		});
 
@@ -280,7 +280,7 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 			});
 		}) as typeof fetch;
 
-		render(TaxonomyOverlayViewHarness, { target: createTarget() });
+		await render(TaxonomyOverlayViewHarness, { target: createTarget() });
 
 		await expect.element(page.getByText('Browse Taxonomy')).toBeInTheDocument();
 		await page.getByPlaceholder('Search').fill('cycas');
@@ -293,7 +293,7 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 	it('restores the browse tree when the taxonomy search is cleared', async () => {
 		expect.assertions(2);
 
-		render(TaxonomyOverlayViewHarness, {
+		await render(TaxonomyOverlayViewHarness, {
 			target: createTarget()
 		});
 
@@ -328,7 +328,7 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 			throw new Error(`Unexpected fetch: ${url}`);
 		}) as typeof fetch;
 
-		render(TaxonomyOverlayViewHarness, {
+		await render(TaxonomyOverlayViewHarness, {
 			target: createTarget()
 		});
 
@@ -378,7 +378,7 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 			throw new Error(`Unexpected fetch: ${url}`);
 		}) as typeof fetch;
 
-		render(TaxonomyOverlayViewHarness, {
+		await render(TaxonomyOverlayViewHarness, {
 			target: createTarget()
 		});
 
@@ -435,7 +435,7 @@ describe('TaxonomyOverlayView taxonomy search', () => {
 			throw new Error(`Unexpected fetch: ${url}`);
 		}) as typeof fetch;
 
-		render(TaxonomyOverlayViewHarness, {
+		await render(TaxonomyOverlayViewHarness, {
 			target: createTarget()
 		});
 

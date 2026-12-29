@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { X } from 'lucide-svelte';
-	import type { ActiveFilterChip } from '$lib/types/filters';
+	import { X } from '@lucide/svelte';
+	import type { ActiveFilterChip } from '#lib/types/filters';
 
 	interface Props {
 		chips: ActiveFilterChip[];

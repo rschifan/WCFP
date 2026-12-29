@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { FilterSectionModel } from '$lib/types/filters';
+	import type { FilterSectionModel } from '#lib/types/filters';
 	import ChipSection from './ChipSection.svelte';
 	import MultiSelectSection from './MultiSelectSection.svelte';
 

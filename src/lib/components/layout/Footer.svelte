@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$lib/utils/base';
+	import { base } from '#lib/utils/base';
 
 	const partnerLogos = [
 		{
@@ -27,7 +27,9 @@
 
 <footer class="border-t border-slate-200 bg-slate-100">
 	<div class="flex flex-wrap items-center justify-center gap-x-10 gap-y-3 px-6 py-5">
-		<span class="text-[10px] font-semibold tracking-[0.18em] text-slate-500 uppercase">
+		<span
+			class="text-[10px] font-semibold tracking-[0.18em] text-slate-600 uppercase max-md:text-xs"
+		>
 			Partners
 		</span>
 		{#each partnerLogos as logo (logo.src)}

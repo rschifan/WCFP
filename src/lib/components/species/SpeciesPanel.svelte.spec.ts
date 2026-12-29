@@ -211,7 +211,7 @@ describe('SpeciesPanel shared search state', () => {
 	it('opens the scheda from a species row in the region panel', async () => {
 		expect.assertions(3);
 
-		render(SpeciesPanel, {
+		await render(SpeciesPanel, {
 			target: target ?? document.body,
 			props: {
 				regionCode: 'RGA',

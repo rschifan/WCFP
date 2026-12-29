@@ -10,8 +10,8 @@
  * genus or family is present with a count of its species. Callers get whichever applies.
  */
 
-import { base } from '$lib/utils/base';
-import type { OccurrenceStatusFilter, TaxonomyNodeNormalized } from '$lib/types/taxonomy';
+import { base } from '#lib/utils/base';
+import type { OccurrenceStatusFilter, TaxonomyNodeNormalized } from '#lib/types/taxonomy';
 
 /** Ranks with an indexed column on the species table. Closed list — never user input. */
 const VALID_API_RANKS = new Set(['kingdom', 'phylum', 'class', 'order', 'family', 'genus']);

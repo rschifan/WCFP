@@ -1,5 +1,5 @@
 import { writable, type Readable } from 'svelte/store';
-import type { OccurrenceStatusFilter } from '$lib/types/taxonomy';
+import type { OccurrenceStatusFilter } from '#lib/types/taxonomy';
 
 /**
  * The occurrence-status scope applied to the region panel's tree, and the facet counts beside it.

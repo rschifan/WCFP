@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
-import { borrowConnection, releaseConnection } from '$lib/server/database.js';
-import { CACHE_PUBLIC_1H, parseRegionCode } from '$lib/server/params.js';
-import { getStatusFacets } from '$lib/server/queries.js';
-import { assertRegionExists } from '$lib/server/region-taxonomy.js';
+import { borrowConnection, releaseConnection } from '#lib/server/database.js';
+import { CACHE_PUBLIC_1H, parseRegionCode } from '#lib/server/params.js';
+import { getStatusFacets } from '#lib/server/queries.js';
+import { assertRegionExists } from '#lib/server/region-taxonomy.js';
 import type { Connection } from 'duckdb';
 
 export const GET = async ({ url }: { url: URL }) => {

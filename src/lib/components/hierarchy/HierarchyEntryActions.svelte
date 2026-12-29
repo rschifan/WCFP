@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { HierarchyEntryAction } from '$lib/types/hierarchy';
+	import type { HierarchyEntryAction } from '#lib/types/hierarchy';
 
 	interface Props {
 		actions?: readonly HierarchyEntryAction[];

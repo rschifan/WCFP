@@ -6,9 +6,9 @@
 	 * the region panel behave identically without either of them wiring it up. What is left here
 	 * is the heading and which node the list shows as selected.
 	 */
-	import { buildTaxonomyTraitBadges, SHARED_TRAIT_BADGE_LEVELS } from '$lib/components/hierarchy';
-	import { createGlobalTaxonomySource, TaxonomyBrowser } from '$lib/components/taxonomy-browser';
-	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
+	import { buildTaxonomyTraitBadges, SHARED_TRAIT_BADGE_LEVELS } from '#lib/components/hierarchy';
+	import { createGlobalTaxonomySource, TaxonomyBrowser } from '#lib/components/taxonomy-browser';
+	import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
 
 	interface Props {
 		class?: string;

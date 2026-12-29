@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatCountMaxDigits } from '$lib/utils/format';
+	import { formatCountMaxDigits } from '#lib/utils/format';
 
 	type Position = 'top' | 'bottom' | 'bottom-left';
 
@@ -125,7 +125,7 @@
 						<div class="h-2 flex-1" style={`background-color: ${color};`}></div>
 					{/each}
 				</div>
-				<div class="flex w-80 max-w-[calc(100vw-3.5rem)] text-[10px] text-slate-600">
+				<div class="flex w-80 max-w-[calc(100vw-3.5rem)] text-[10px] text-slate-600 max-md:text-xs">
 					<!-- One cell per swatch, each labelled with its own upper bound, so every number sits
 					     under the edge it names; the minimum hangs off the left edge of the first. -->
 					{#each [...steps.breaks, max] as value, index (index)}

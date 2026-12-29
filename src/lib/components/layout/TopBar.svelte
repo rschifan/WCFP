@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { AppBar, Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
-	import { Menu, House, Globe, ListTree, Info, X } from 'lucide-svelte';
+	import { Menu, House, Globe, ListTree, Info, X } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 
@@ -107,7 +107,7 @@
 			<a
 				href={homeHref}
 				data-sveltekit-preload-data="hover"
-				class="text-2xl font-semibold transition-opacity hover:opacity-80 {title
+				class="tap-area text-2xl font-semibold transition-opacity hover:opacity-80 {title
 					? 'max-md:hidden'
 					: ''}"
 			>

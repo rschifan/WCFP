@@ -11,21 +11,21 @@
 	 */
 	import { Tabs } from '@skeletonlabs/skeleton-svelte';
 	import { resolve } from '$app/paths';
-	import { ChevronRight, ExternalLink } from 'lucide-svelte';
-	import TaxonomyDistributionMap from '$lib/components/map/TaxonomyDistributionMap.svelte';
-	import ReferenceList from '$lib/components/references/ReferenceList.svelte';
-	import CopyButton from '$lib/components/ui/CopyButton.svelte';
-	import { ADDITIONAL_USE_CATEGORIES } from '$lib/constants/portal-help';
-	import { OCCURRENCE_LABELS, OCCURRENCE_ORDER } from '$lib/map/color-scale';
-	import { APP_MAP_PALETTE } from '$lib/constants/palette';
-	import { getSourceCitation, getSourceLinkLabel } from '$lib/utils/species/source-link';
-	import { formatCount } from '$lib/utils/format';
-	import { isPhone } from '$lib/utils/viewport';
-	import type { Species } from '$lib/types/species';
-	import type { TaxonomyNodeNormalized } from '$lib/types/taxonomy';
+	import { ChevronRight, ExternalLink } from '@lucide/svelte';
+	import TaxonomyDistributionMap from '#lib/components/map/TaxonomyDistributionMap.svelte';
+	import ReferenceList from '#lib/components/references/ReferenceList.svelte';
+	import CopyButton from '#lib/components/ui/CopyButton.svelte';
+	import { ADDITIONAL_USE_CATEGORIES } from '#lib/constants/portal-help';
+	import { OCCURRENCE_LABELS, OCCURRENCE_ORDER } from '#lib/map/color-scale';
+	import { APP_MAP_PALETTE } from '#lib/constants/palette';
+	import { getSourceCitation, getSourceLinkLabel } from '#lib/utils/species/source-link';
+	import { formatCount } from '#lib/utils/format';
+	import { isPhone } from '#lib/utils/viewport';
+	import type { Species } from '#lib/types/species';
+	import type { TaxonomyNodeNormalized } from '#lib/types/taxonomy';
 	import type { FeatureCollection } from 'geojson';
-	import type { RegionFeatureCollection } from '$lib/stores/region-geometry';
-	import type { TaxonDistribution } from '$lib/services/spatial-distribution/load-distribution';
+	import type { RegionFeatureCollection } from '#lib/stores/region-geometry';
+	import type { TaxonDistribution } from '#lib/services/spatial-distribution/load-distribution';
 
 	export type SchedaView = 'overview' | 'distribution';
 
@@ -247,7 +247,7 @@
 						     collapsing some but not others hides part of the answer. -->
 						<details open class="overflow-hidden rounded-container border border-surface-200-800">
 							<summary
-								class="flex cursor-pointer items-center gap-2 bg-surface-100-900 px-3 py-2 text-sm"
+								class="flex cursor-pointer items-center gap-2 bg-surface-100-900 px-3 py-2 text-sm max-md:min-h-11"
 							>
 								<span
 									class="size-2.5 shrink-0 rounded-sm"
@@ -411,7 +411,7 @@
 						href={species.sourceLink}
 						target="_blank"
 						rel="external noreferrer"
-						class="app-accent-text inline-flex items-center gap-1.5 text-xs hover:underline"
+						class="app-accent-text tap-area inline-flex items-center gap-1.5 text-xs hover:underline"
 						title={sourceLabel}
 					>
 						<ExternalLink class="size-3.5" aria-hidden="true" />
@@ -433,8 +433,8 @@
 			class="mt-4 flex min-h-0 flex-1 flex-col"
 		>
 			<Tabs.List class="shrink-0">
-				<Tabs.Trigger value="overview" class="max-md:px-2">Overview</Tabs.Trigger>
-				<Tabs.Trigger value="distribution" class="max-md:px-2">
+				<Tabs.Trigger value="overview" class="max-md:min-h-11 max-md:px-2">Overview</Tabs.Trigger>
+				<Tabs.Trigger value="distribution" class="max-md:min-h-11 max-md:px-2">
 					Geographical distribution
 				</Tabs.Trigger>
 				<Tabs.Indicator />

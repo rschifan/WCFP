@@ -3,8 +3,8 @@
  * way: a malformed value is a 400, never a silently ignored filter and never a SQL error.
  */
 import { error } from '@sveltejs/kit';
-import { SPECIES_USE_ORDER } from '$lib/constants/portal-help';
-import type { SpeciesUseKey } from '$lib/types/species';
+import { SPECIES_USE_ORDER } from '#lib/constants/portal-help';
+import type { SpeciesUseKey } from '#lib/types/species';
 import { OCCURRENCE_STATUSES, type OccurrenceStatus } from './queries.js';
 
 /** Sent with every response whose content only changes when the database is rebuilt. */
@@ -16,7 +16,7 @@ export const CACHE_PUBLIC_1H = {
 export function parseRegionCode(raw: string): string {
 	const code = raw.trim().toUpperCase();
 	if (!/^[A-Z]{3}$/.test(code)) {
-		error(400, { message: 'Region must be a three-letter TDWG Level-3 code' });
+		error(400, 'Region must be a three-letter TDWG Level-3 code');
 	}
 	return code;
 }
@@ -26,7 +26,7 @@ export function parseStatus(raw: string | null): OccurrenceStatus | null {
 	const status = (raw ?? '').trim().toLowerCase();
 	if (!status) return null;
 	if (!(OCCURRENCE_STATUSES as readonly string[]).includes(status)) {
-		error(400, { message: `status must be one of: ${OCCURRENCE_STATUSES.join(', ')}` });
+		error(400, `status must be one of: ${OCCURRENCE_STATUSES.join(', ')}`);
 	}
 	return status as OccurrenceStatus;
 }
@@ -34,7 +34,7 @@ export function parseStatus(raw: string | null): OccurrenceStatus | null {
 export function parseId(raw: string | null, name: string): number {
 	const id = /^\d+$/.test(raw ?? '') ? Number(raw) : 0;
 	if (!Number.isSafeInteger(id) || id < 1) {
-		error(400, { message: `${name} must be a positive integer` });
+		error(400, `${name} must be a positive integer`);
 	}
 	return id;
 }
@@ -44,7 +44,7 @@ export function parseUseKeys(raw: string[]): SpeciesUseKey[] {
 	const known: readonly string[] = SPECIES_USE_ORDER;
 	const unknown = keys.find((key) => !known.includes(key));
 	if (unknown !== undefined) {
-		error(400, { message: `use must be one of: ${SPECIES_USE_ORDER.join(', ')}` });
+		error(400, `use must be one of: ${SPECIES_USE_ORDER.join(', ')}`);
 	}
 	return keys as SpeciesUseKey[];
 }

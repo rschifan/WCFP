@@ -4,12 +4,12 @@
 		createSpeciesRowInteraction,
 		getTaxonomicEntryAppearance,
 		taxonomyBrowserPreset
-	} from '$lib/components/hierarchy';
-	import TaxonSchedaDialog from '$lib/components/taxon/TaxonSchedaDialog.svelte';
-	import type { SchedaView } from '$lib/components/taxon/TaxonScheda.svelte';
-	import { formatCount } from '$lib/utils/format';
-	import type { HierarchyEntryBadge, HierarchyEntryModel } from '$lib/types/hierarchy';
-	import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '$lib/types/taxonomy';
+	} from '#lib/components/hierarchy';
+	import TaxonSchedaDialog from '#lib/components/taxon/TaxonSchedaDialog.svelte';
+	import type { SchedaView } from '#lib/components/taxon/TaxonScheda.svelte';
+	import { formatCount } from '#lib/utils/format';
+	import type { HierarchyEntryBadge, HierarchyEntryModel } from '#lib/types/hierarchy';
+	import type { TaxonomyNodeNormalized, TaxonomyTreeIndex } from '#lib/types/taxonomy';
 
 	interface Props {
 		data: TaxonomyTreeIndex;

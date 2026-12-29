@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import XLSX from 'xlsx';
 import { getConnection, query as runQuery } from './database';
 import { mapTaxonomyNodeRow, queryTaxonomyRows, type TaxonomyNodeRow } from './queries';
-import type { SpeciesUseKey } from '$lib/types/species';
+import type { SpeciesUseKey } from '#lib/types/species';
 import { USE_COLUMN_BY_KEY, WCFP_WORKSHEET_NAME } from '../../../scripts/lib/wcfp-workbook.js';
 
 // Sheet name and use-column mapping are imported, not re-declared: this suite exists to catch
